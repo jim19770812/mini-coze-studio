@@ -37,12 +37,14 @@ const (
 )
 
 type BaseConfig struct {
-	base *kvstore.KVStore[config.BasicConfiguration]
+	base      *kvstore.KVStore[config.BasicConfiguration]
+	retention *kvstore.KVStore[ExecutionRetentionConfig]
 }
 
 func NewBaseConfig(db *gorm.DB) *BaseConfig {
 	return &BaseConfig{
-		base: kvstore.New[config.BasicConfiguration](db),
+		base:      kvstore.New[config.BasicConfiguration](db),
+		retention: kvstore.New[ExecutionRetentionConfig](db),
 	}
 }
 
@@ -65,8 +67,6 @@ func (c *BaseConfig) SaveBaseConfig(ctx context.Context, v *config.BasicConfigur
 
 func getBasicConfigurationFromOldConfig() *config.BasicConfiguration {
 	disableUserRegistration := ternary.IFElse(os.Getenv(consts.DisableUserRegistration) == "true", true, false)
-	runnerTypeStr := os.Getenv(consts.CodeRunnerType)
-	codeRunnerType := ternary.IFElse(runnerTypeStr == "sandbox", config.CodeRunnerType_Sandbox, config.CodeRunnerType_Local)
 	timeoutSecondsStr := os.Getenv(consts.CodeRunnerTimeoutSeconds)
 	timeoutSeconds := conv.StrToFloat64D(timeoutSecondsStr, 60)
 	memoryLimitMbStr := os.Getenv(consts.CodeRunnerMemoryLimitMB)
@@ -82,7 +82,7 @@ func getBasicConfigurationFromOldConfig() *config.BasicConfiguration {
 			CozeAPIToken:          envkey.GetString("COZE_SAAS_API_KEY"),
 			CozeSaasAPIBaseURL:    envkey.GetStringD("COZE_SAAS_API_BASE_URL", "https://api.coze.cn"),
 		},
-		CodeRunnerType: codeRunnerType,
+		CodeRunnerType: config.CodeRunnerType_Sandbox,
 		ServerHost:     os.Getenv(ServerHost),
 		SandboxConfig: &config.SandboxConfig{
 			AllowEnv:       os.Getenv(consts.CodeRunnerAllowEnv),

@@ -45,6 +45,11 @@ func Register(r *server.Hertz) {
 					_basic.POST("/save", append(_savebasicconfigurationMw(), coze.SaveBasicConfiguration)...)
 				}
 				{
+					_retention := _config.Group("/execution_retention", _basicMw()...)
+					_retention.GET("/get", append(_getbasicconfigurationMw(), coze.GetExecutionRetention)...)
+					_retention.POST("/save", append(_savebasicconfigurationMw(), coze.SaveExecutionRetention)...)
+				}
+				{
 					_model := _config.Group("/model", _modelMw()...)
 					_model.POST("/create", append(_createmodelMw(), coze.CreateModel)...)
 					_model.POST("/delete", append(_deletemodelMw(), coze.DeleteModel)...)
@@ -128,25 +133,6 @@ func Register(r *server.Hertz) {
 					_category := _product.Group("/category", _categoryMw()...)
 					_category.GET("/list", append(_publicgetproductcategorylistMw(), coze.PublicGetProductCategoryList)...)
 				}
-			}
-		}
-		{
-			_memory := _api.Group("/memory", _memoryMw()...)
-			_memory.GET("/sys_variable_conf", append(_getsysvariableconfMw(), coze.GetSysVariableConf)...)
-			{
-				_project := _memory.Group("/project", _projectMw()...)
-				{
-					_variable := _project.Group("/variable", _variableMw()...)
-					_variable.GET("/meta_list", append(_getprojectvariablelistMw(), coze.GetProjectVariableList)...)
-					_variable.POST("/meta_update", append(_updateprojectvariableMw(), coze.UpdateProjectVariable)...)
-				}
-			}
-			{
-				_variable0 := _memory.Group("/variable", _variable0Mw()...)
-				_variable0.POST("/delete", append(_delprofilememoryMw(), coze.DelProfileMemory)...)
-				_variable0.POST("/get", append(_getplaygroundmemoryMw(), coze.GetPlayGroundMemory)...)
-				_variable0.POST("/get_meta", append(_getmemoryvariablemetaMw(), coze.GetMemoryVariableMeta)...)
-				_variable0.POST("/upsert", append(_setkvmemoryMw(), coze.SetKvMemory)...)
 			}
 		}
 		{
@@ -257,6 +243,8 @@ func Register(r *server.Hertz) {
 			_plugin_api.POST("/project_resource_list", append(_projectresourcelistMw(), coze.ProjectResourceList)...)
 			_plugin_api.POST("/publish_plugin", append(_publishpluginMw(), coze.PublishPlugin)...)
 			_plugin_api.POST("/unpublish_plugin", append(_publishpluginMw(), coze.UnpublishPlugin)...)
+			_plugin_api.GET("/export_plugin", append(_getplugininfoMw(), coze.ExportPlugin)...)
+			_plugin_api.POST("/import_plugin", append(_registerpluginmetaMw(), coze.ImportPlugin)...)
 			_plugin_api.POST("/register", append(_registerpluginMw(), coze.RegisterPlugin)...)
 			_plugin_api.POST("/register_plugin_meta", append(_registerpluginmetaMw(), coze.RegisterPluginMeta)...)
 			_plugin_api.POST("/resource_copy_cancel", append(_resourcecopycancelMw(), coze.ResourceCopyCancel)...)
@@ -265,7 +253,6 @@ func Register(r *server.Hertz) {
 			_plugin_api.POST("/resource_copy_retry", append(_resourcecopyretryMw(), coze.ResourceCopyRetry)...)
 			_plugin_api.POST("/revoke_auth_token", append(_revokeauthtokenMw(), coze.RevokeAuthToken)...)
 			_plugin_api.POST("/unlock_plugin_edit", append(_unlockplugineditMw(), coze.UnlockPluginEdit)...)
-			_plugin_api.POST("/update", append(_updatepluginMw(), coze.UpdatePlugin)...)
 			_plugin_api.POST("/update_api", append(_updateapiMw(), coze.UpdateAPI)...)
 			_plugin_api.POST("/update_bot_default_params", append(_updatebotdefaultparamsMw(), coze.UpdateBotDefaultParams)...)
 			_plugin_api.POST("/update_plugin_meta", append(_updatepluginmetaMw(), coze.UpdatePluginMeta)...)
@@ -324,13 +311,6 @@ func Register(r *server.Hertz) {
 			_workflow_api.POST("/workflow_detail_info", append(_getworkflowdetailinfoMw(), coze.GetWorkflowDetailInfo)...)
 			_workflow_api.POST("/workflow_list", append(_getworkflowlistMw(), coze.GetWorkFlowList)...)
 			_workflow_api.POST("/workflow_references", append(_getworkflowreferencesMw(), coze.GetWorkflowReferences)...)
-			{
-				_project_conversation := _workflow_api.Group("/project_conversation", _project_conversationMw()...)
-				_project_conversation.POST("/create", append(_createprojectconversationdefMw(), coze.CreateProjectConversationDef)...)
-				_project_conversation.POST("/delete", append(_deleteprojectconversationdefMw(), coze.DeleteProjectConversationDef)...)
-				_project_conversation.GET("/list", append(_listprojectconversationdefMw(), coze.ListProjectConversationDef)...)
-				_project_conversation.POST("/update", append(_updateprojectconversationdefMw(), coze.UpdateProjectConversationDef)...)
-			}
 			{
 				_upload1 := _workflow_api.Group("/upload", _upload1Mw()...)
 				_upload1.POST("/auth_token", append(_getworkflowuploadauthtokenMw(), coze.GetWorkflowUploadAuthToken)...)

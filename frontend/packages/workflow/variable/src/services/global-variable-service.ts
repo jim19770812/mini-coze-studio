@@ -91,31 +91,10 @@ export class GlobalVariableService {
    * Pull the latest variable data
    */
   protected async fetchGlobalVariableMetas(
-    connectorType: 'project' | 'bot',
-    connectorId?: string,
+    _connectorType: 'project' | 'bot',
+    _connectorId?: string,
   ): Promise<FetchGlobalVariablesType> {
-    try {
-      const res = await MemoryApi.GetMemoryVariableMeta({
-        ConnectorID: connectorId,
-        ConnectorType: this.connectorTypeMapping[connectorType],
-      });
-
-      return {
-        [GlobalVariableKey.System]: this.parseGlobalVariableList(
-          res?.VariableMap?.[VariableChannel.System],
-        ),
-        [GlobalVariableKey.App]: this.parseGlobalVariableList(
-          res?.VariableMap?.[VariableChannel.APP],
-        ),
-        [GlobalVariableKey.User]: this.parseGlobalVariableList(
-          res?.VariableMap?.[VariableChannel.Custom],
-        ),
-      };
-    } catch (err) {
-      console.error(err);
-
-      return Promise.resolve({});
-    }
+    return {};
   }
 
   _latestFetchId = 0;

@@ -24,14 +24,8 @@ import {
   IDEGlobalProvider,
   type ProjectIDEWidget,
 } from '@coze-project-ide/framework';
-import {
-  WorkflowWidgetRegistry,
-  ConversationRegistry,
-} from '@coze-project-ide/biz-workflow';
+import { WorkflowWidgetRegistry } from '@coze-project-ide/biz-workflow';
 import { PluginWidgetRegistry } from '@coze-project-ide/biz-plugin-registry-adapter';
-import {
-  VariablesWidgetRegistry,
-} from '@coze-project-ide/biz-data/registry';
 import { createResourceFolderPlugin } from '@coze-project-ide/biz-components';
 import { useProjectAuth, EProjectPermission } from '@coze-common/auth';
 
@@ -49,7 +43,6 @@ import {
   GlobalHandler,
   BrowserTitle,
   GlobalLoading,
-  Configuration,
   UIBuilder,
 } from './components';
 
@@ -71,15 +64,12 @@ const ProjectIDE: React.FC<ProjectIDEProps> = memo(
       () => ({
         view: {
           widgetRegistries: [
-            ConversationRegistry,
             WorkflowWidgetRegistry,
             PluginWidgetRegistry,
-            VariablesWidgetRegistry,
           ],
           secondarySidebar: SecondarySidebar,
           topBar: TopBar,
           primarySideBar: PrimarySidebar as () => React.ReactElement<any, any>,
-          configuration: Configuration,
           widgetTitleRender,
           widgetDefaultRender: WidgetDefaultRenderer,
           widgetFallbackRender: ({ widget }) => (

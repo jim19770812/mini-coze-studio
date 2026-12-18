@@ -627,7 +627,7 @@
   "Platform": "发布平台",
   "Plugin_Create_lightweight_functions": "创建轻量级函数",
   "Plugin_button_code_tooltip": "使用代码编辑工具",
-  "Plugin_button_publish_tooltip": "工具全部试运行通过后即可发布。",
+  "Plugin_button_publish_tooltip": "工具全部试运行通过后即可发布为全局插件",
   "Plugin_create_success": "创建成功",
   "Plugin_delisted": "该插件已下架",
   "Plugin_list_sort_createtime": "创建时间",

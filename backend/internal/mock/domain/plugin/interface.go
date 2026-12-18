@@ -715,6 +715,37 @@ func (mr *MockPluginServiceMockRecorder) UpdateBotDefaultParams(ctx, req any) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateBotDefaultParams", reflect.TypeOf((*MockPluginService)(nil).UpdateBotDefaultParams), ctx, req)
 }
 
+// ExportPluginZip mocks base method.
+func (m *MockPluginService) ExportPluginZip(ctx context.Context, pluginID int64) (string, []byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ExportPluginZip", ctx, pluginID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].([]byte)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// ExportPluginZip indicates an expected call of ExportPluginZip.
+func (mr *MockPluginServiceMockRecorder) ExportPluginZip(ctx, pluginID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExportPluginZip", reflect.TypeOf((*MockPluginService)(nil).ExportPluginZip), ctx, pluginID)
+}
+
+// ImportPluginZip mocks base method.
+func (m *MockPluginService) ImportPluginZip(ctx context.Context, spaceID, userID int64, zipBytes []byte, overwrite bool) (*dto.PluginImportResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ImportPluginZip", ctx, spaceID, userID, zipBytes, overwrite)
+	ret0, _ := ret[0].(*dto.PluginImportResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ImportPluginZip indicates an expected call of ImportPluginZip.
+func (mr *MockPluginServiceMockRecorder) ImportPluginZip(ctx, spaceID, userID, zipBytes, overwrite any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ImportPluginZip", reflect.TypeOf((*MockPluginService)(nil).ImportPluginZip), ctx, spaceID, userID, zipBytes, overwrite)
+}
+
 // UpdateDraftPlugin mocks base method.
 func (m *MockPluginService) UpdateDraftPlugin(ctx context.Context, plugin *dto.UpdateDraftPluginRequest) error {
 	m.ctrl.T.Helper()

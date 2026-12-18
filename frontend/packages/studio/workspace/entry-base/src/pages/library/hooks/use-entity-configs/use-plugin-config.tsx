@@ -157,10 +157,56 @@ export const usePluginConfig: UseEntityConfigHook = ({
           },
         };
 
+        const exportAction = {
+          actionKey: 'export_plugin',
+          actionText: '导出',
+          handler: async () => {
+            try {
+              const response = await fetch(
+                `/api/plugin_api/export_plugin?plugin_id=${encodeURIComponent(item.res_id || '')}`,
+                {
+                  method: 'GET',
+                  credentials: 'include',
+                },
+              );
+              if (!response.ok) {
+                Toast.error('导出插件失败');
+                return;
+              }
+              const disposition =
+                response.headers.get('Content-Disposition') || '';
+              const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+              const fallbackMatch = disposition.match(/filename="?([^";]+)"?/i);
+              const filename = utf8Match?.[1]
+                ? decodeURIComponent(utf8Match[1])
+                : fallbackMatch?.[1] ||
+                  `${item.name || 'plugin'}_${item.res_id}.zip`;
+              const blob = await response.blob();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+              Toast.success('导出成功');
+            } catch (error) {
+              Toast.error(
+                error instanceof Error ? error.message : '导出插件失败',
+              );
+            }
+          },
+        };
+
         return (
           <TableAction
             deleteProps={deleteProps}
-            actionList={[revertAction, ...(getCommonActions?.(item) ?? [])]}
+            actionList={[
+              exportAction,
+              revertAction,
+              ...(getCommonActions?.(item) ?? []),
+            ]}
           />
         );
       },

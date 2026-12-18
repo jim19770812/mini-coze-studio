@@ -53,7 +53,6 @@ import {
 import { renderHtmlTitle } from '@coze-arch/bot-utils';
 import { useSpaceStore } from '@coze-arch/bot-studio-store';
 import { UIEmpty } from '@coze-arch/bot-semi';
-import { IconCodeOutlined } from '@coze-arch/bot-icons';
 import { CustomError } from '@coze-arch/bot-error';
 import {
   type PluginAPIInfo,
@@ -69,7 +68,6 @@ import { useEditExample } from '@coze-agent-ide/bot-plugin-tools';
 import PluginHeader from '@/components/plugin-header';
 
 import {
-  useBotCodeEditInPlugin,
   useBotFormEditInPlugin,
   useImportToolInPlugin,
 } from '../../hooks';
@@ -167,12 +165,6 @@ const PluginDetailPage = ({
   const [showDropdownItem, setShowDropDownItem] = useState<
     PluginAPIInfo | undefined
   >();
-
-  const { modal: codeModal, setShowCodePluginModel } = useBotCodeEditInPlugin({
-    modalProps: {
-      onSuccess: () => refreshPage(),
-    },
-  });
 
   const { modal: pluginEditModal, setShowFormPluginModel } =
     useBotFormEditInPlugin({
@@ -404,8 +396,6 @@ const PluginDetailPage = ({
     });
   };
 
-  const isRenderCodePluginButton = !isCloudIDEPlugin;
-
   const isRenderCreateToolButton = canEdit && Boolean(data?.total);
 
   const isRenderImportButton = canEdit && !isCloudIDEPlugin;
@@ -418,7 +408,6 @@ const PluginDetailPage = ({
 
   return (
     <div className={s['tool-wrapper']}>
-      {codeModal}
       {pluginEditModal}
       {toolInputModal}
       {customToolNode}
@@ -481,20 +470,6 @@ const PluginDetailPage = ({
               extraRight={
                 <>
                   {renderHeaderSlot?.({ pluginInfo })}
-                  {isRenderCodePluginButton ? (
-                    <Tooltip
-                      position="left"
-                      content={I18n.t('Plugin_button_code_tooltip')}
-                    >
-                      <IconButton
-                        icon={<IconCodeOutlined />}
-                        onClick={() => {
-                          setShowDropDownItem(undefined);
-                          setShowCodePluginModel(true);
-                        }}
-                      />
-                    </Tooltip>
-                  ) : null}
                   {isRenderCreateToolButton ? (
                     <CreateTool
                       text={createToolText}
@@ -527,7 +502,7 @@ const PluginDetailPage = ({
                         setShowImportToolModal(true);
                       })}
                     >
-                      {I18n.t('import')}
+                      基于协议文件（OpenAPI/Swagger/Postman）/URL导入
                     </Button>
                   ) : null}
                   {/* ! Post button */}

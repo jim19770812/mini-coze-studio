@@ -16,7 +16,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { IntelligenceType } from '@coze-arch/idl/intelligence_api';
-import { intelligenceApi, MemoryApi } from '@coze-arch/bot-api';
+import { intelligenceApi } from '@coze-arch/bot-api';
 
 export const useProjectInfo = (projectId?: string) => {
   const { isLoading, data: variableList } = useQuery({
@@ -26,15 +26,7 @@ export const useProjectInfo = (projectId?: string) => {
         return undefined;
       }
 
-      const { VariableList } = await MemoryApi.GetProjectVariableList({
-        ProjectID: projectId,
-      });
-
-      return (
-        VariableList?.filter?.(v => v.Enable)?.map(variable => ({
-          key: variable.Keyword,
-        })) || []
-      );
+      return [];
     },
   });
 

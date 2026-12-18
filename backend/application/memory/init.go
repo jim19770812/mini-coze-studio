@@ -44,8 +44,6 @@ func InitService(c *ServiceComponents) *MemoryApplicationServices {
 	repo := repository.NewVariableRepo(c.DB, c.IDGen)
 	variablesDomainSVC := variables.NewService(repo)
 
-	VariableApplicationSVC.DomainSVC = variablesDomainSVC
-
 	return &MemoryApplicationServices{
 		VariablesDomainSVC: variablesDomainSVC,
 	}

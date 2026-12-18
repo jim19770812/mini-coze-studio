@@ -17,10 +17,10 @@
 package sandbox
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/exec"
 
 	"github.com/coze-dev/coze-studio/backend/bizpkg/fileutil"
@@ -65,36 +65,19 @@ func (runner *runner) Run(ctx context.Context, request *coderunner.RunRequest) (
 	if err != nil {
 		return nil, err
 	}
-	pr, pw, err := os.Pipe()
-	if err != nil {
-		return nil, err
-	}
-	r, w, err := os.Pipe()
-	if err != nil {
-		return nil, err
-	}
-	if _, err = pw.Write(b); err != nil {
-		return nil, err
-	}
-	if err = pw.Close(); err != nil {
-		return nil, err
-	}
-	cmd := exec.Command(runner.pyPath, runner.scriptPath)
-	cmd.ExtraFiles = []*os.File{w, pr}
-	if err = cmd.Start(); err != nil {
-		return nil, err
-	}
-	if err = w.Close(); err != nil {
-		return nil, err
+	var stdoutBuf, stderrBuf bytes.Buffer
+	cmd := exec.CommandContext(ctx, runner.pyPath, runner.scriptPath)
+	cmd.Stdin = bytes.NewReader(b)
+	cmd.Stdout = &stdoutBuf
+	cmd.Stderr = &stderrBuf
+	if err = cmd.Run(); err != nil {
+		return nil, fmt.Errorf("exec sandbox failed: %w, stderr=%s", err, stderrBuf.String())
 	}
 	result := &resp{}
-	d := json.NewDecoder(r)
+	d := json.NewDecoder(&stdoutBuf)
 	d.UseNumber()
 	if err = d.Decode(result); err != nil {
-		return nil, err
-	}
-	if err = cmd.Wait(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decode sandbox response failed: %w, stdout=%s, stderr=%s", err, stdoutBuf.String(), stderrBuf.String())
 	}
 	logs.CtxDebugf(ctx, "resp=%v\n", result)
 	if result.Status != "success" {

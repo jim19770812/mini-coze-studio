@@ -20,6 +20,7 @@ import { isBoolean, isNil, isNumber, isObject, isString } from 'lodash-es';
 
 import { isBigNumber, bigNumberToString } from '../utils/big-number';
 import { type Field } from '../types';
+import { LongStrValue, MAX_LENGTH } from '../json-field/long-str-value';
 import { LogValueStyleType } from '../constants';
 
 export const useValue = (value: Field['value']) => {
@@ -47,6 +48,12 @@ export const useValue = (value: Field['value']) => {
         type: LogValueStyleType.Boolean,
       };
     } else if (isString(value)) {
+      if (value.length > MAX_LENGTH) {
+        return {
+          value: <LongStrValue str={value} />,
+          type: LogValueStyleType.Default,
+        };
+      }
       return {
         value: JSON.stringify(value),
         type: LogValueStyleType.Default,

@@ -152,6 +152,8 @@ func Init(ctx context.Context) (err error) {
 
 	crossapp.SetDefaultSVC(appImpl.InitDomainService(complexServices.appSVC.DomainSVC))
 
+	workflow.StartExecutionCleanupScheduler(ctx, basicServices.infra.DB)
+
 	return nil
 }
 

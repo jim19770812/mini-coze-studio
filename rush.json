@@ -13,7 +13,7 @@
   "repository": {},
   "eventHooks": {
     "preRushInstall": [],
-    "postRushInstall": ["scripts/hooks/post-rush-install.sh"],
+    "postRushInstall": [],
     "preRushBuild": [],
     "postRushBuild": []
   },
@@ -801,11 +801,6 @@
       "packageName": "@coze-studio/project-entity-adapter",
       "projectFolder": "frontend/packages/studio/workspace/project-entity-adapter",
       "tags": ["team-studio", "level-3"]
-    },
-    {
-      "packageName": "@coze-project-ide/biz-data",
-      "projectFolder": "frontend/packages/project-ide/biz-data",
-      "tags": ["level-3"]
     },
     {
       "packageName": "@coze-studio/project-publish",

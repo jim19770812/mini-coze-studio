@@ -117,7 +117,11 @@ export const BaseLibraryPage = forwardRef<
       >
         <Layout.Header className={classNames(s['layout-header'], 'pb-0')}>
           <div className="w-full">
-            <LibraryHeader entityConfigs={entityConfigs} />
+            <LibraryHeader
+              entityConfigs={entityConfigs}
+              spaceId={spaceId}
+              reloadList={listResp.reload}
+            />
             <div className="flex items-center justify-between">
               <Space>
                 {!isPersonalSpace ? (

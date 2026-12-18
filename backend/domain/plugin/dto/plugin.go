@@ -176,3 +176,15 @@ type Parameter struct {
 	VariableRef        *string              `json:"variableRef,omitempty"`        // 引用variable的key
 	AssistType         *AssistParameterType `json:"assistType,omitempty"`
 }
+
+// PluginImportResult describes the outcome of importing a plugin archive.
+type PluginImportResult struct {
+	Conflict   bool   `json:"conflict"`
+	PluginID   int64  `json:"plugin_id,string"`
+	PluginName string `json:"plugin_name"`
+	PluginType int32  `json:"plugin_type"`
+	SpaceID    int64  `json:"space_id,string"`
+	Published  bool   `json:"published"`
+	CreatedAt  int64  `json:"created_at"`
+	UpdatedAt  int64  `json:"updated_at"`
+}

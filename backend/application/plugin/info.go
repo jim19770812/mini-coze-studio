@@ -29,10 +29,8 @@ import (
 	pluginAPI "github.com/coze-dev/coze-studio/backend/api/model/plugin_develop"
 	common "github.com/coze-dev/coze-studio/backend/api/model/plugin_develop/common"
 	resCommon "github.com/coze-dev/coze-studio/backend/api/model/resource/common"
-	"github.com/coze-dev/coze-studio/backend/application/base/ctxutil"
 	"github.com/coze-dev/coze-studio/backend/crossdomain/plugin/consts"
 	"github.com/coze-dev/coze-studio/backend/crossdomain/plugin/convert"
-	"github.com/coze-dev/coze-studio/backend/crossdomain/plugin/model"
 	"github.com/coze-dev/coze-studio/backend/domain/plugin/dto"
 	"github.com/coze-dev/coze-studio/backend/domain/plugin/entity"
 	"github.com/coze-dev/coze-studio/backend/domain/plugin/repository"
@@ -40,7 +38,6 @@ import (
 	"github.com/coze-dev/coze-studio/backend/pkg/errorx"
 	"github.com/coze-dev/coze-studio/backend/pkg/lang/ptr"
 	"github.com/coze-dev/coze-studio/backend/pkg/logs"
-	"github.com/coze-dev/coze-studio/backend/types/errno"
 )
 
 func (p *PluginApplicationService) GetPluginInfo(ctx context.Context, req *pluginAPI.GetPluginInfoRequest) (resp *pluginAPI.GetPluginInfoResponse, err error) {
@@ -196,60 +193,6 @@ func (p *PluginApplicationService) fillAuthInfoInMetaInfo(ctx context.Context, d
 	}
 
 	return nil
-}
-
-func (p *PluginApplicationService) UpdatePlugin(ctx context.Context, req *pluginAPI.UpdatePluginRequest) (resp *pluginAPI.UpdatePluginResponse, err error) {
-	_, err = p.validateDraftPluginAccess(ctx, req.PluginID)
-	if err != nil {
-		return nil, errorx.Wrapf(err, "validateUpdatePluginRequest failed")
-	}
-
-	userID := ctxutil.GetUIDFromCtx(ctx)
-
-	loader := openapi3.NewLoader()
-	_doc, err := loader.LoadFromData([]byte(req.Openapi))
-	if err != nil {
-		return nil, errorx.New(errno.ErrPluginInvalidOpenapi3Doc, errorx.KV(errno.PluginMsgKey, err.Error()))
-	}
-
-	doc := ptr.Of(model.Openapi3T(*_doc))
-
-	manifest := &model.PluginManifest{}
-	err = sonic.UnmarshalString(req.AiPlugin, manifest)
-	if err != nil {
-		return nil, errorx.New(errno.ErrPluginInvalidManifest, errorx.KV(errno.PluginMsgKey, err.Error()))
-	}
-
-	err = p.DomainSVC.UpdateDraftPluginWithCode(ctx, &dto.UpdateDraftPluginWithCodeRequest{
-		UserID:     *userID,
-		PluginID:   req.PluginID,
-		OpenapiDoc: doc,
-		Manifest:   manifest,
-	})
-	if err != nil {
-		return nil, errorx.Wrapf(err, "UpdateDraftPluginWithCode failed, pluginID=%d", req.PluginID)
-	}
-
-	err = p.eventbus.PublishResources(ctx, &searchEntity.ResourceDomainEvent{
-		OpType: searchEntity.Updated,
-		Resource: &searchEntity.ResourceDocument{
-			ResType:      resCommon.ResType_Plugin,
-			ResID:        req.PluginID,
-			Name:         &manifest.NameForHuman,
-			UpdateTimeMS: ptr.Of(time.Now().UnixMilli()),
-		},
-	})
-	if err != nil {
-		logs.CtxErrorf(ctx, "publish resource '%d' failed, err=%v", req.PluginID, err)
-	}
-
-	resp = &pluginAPI.UpdatePluginResponse{
-		Data: &common.UpdatePluginData{
-			Res: true,
-		},
-	}
-
-	return resp, nil
 }
 
 func (p *PluginApplicationService) UpdatePluginMeta(ctx context.Context, req *pluginAPI.UpdatePluginMetaRequest) (resp *pluginAPI.UpdatePluginMetaResponse, err error) {

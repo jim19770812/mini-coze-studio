@@ -2,6 +2,8 @@ import os
 import dataclasses
 import json
 import subprocess
+import sys
+import tempfile
 import time
 from typing import Dict, Literal
 
@@ -66,7 +68,7 @@ class Sandbox:
 
     def _build_command(
             self,
-            code: str,
+            code_file_path: str,
             *,
             session_bytes: bytes | None = None,
             session_metadata: dict | None = None,
@@ -78,7 +80,12 @@ class Sandbox:
             "run",
         ]
 
-        cmd.extend(self.permissions)
+        has_all_read = "--allow-read" in self.permissions
+        for perm in self.permissions:
+            if not has_all_read and perm.startswith("--allow-read="):
+                cmd.append(f"{perm},{code_file_path}")
+            else:
+                cmd.append(perm)
 
         v8_flags = ["--experimental-wasm-stack-switching"]
 
@@ -89,7 +96,7 @@ class Sandbox:
 
         cmd.append(PKG_NAME)
 
-        cmd.extend(["--code", code])
+        cmd.extend(["-f", code_file_path])
 
         if session_bytes:
             bytes_array = list(session_bytes)
@@ -115,14 +122,24 @@ class Sandbox:
         result = None
         stderr: str
         status: Literal["success", "error"]
-        cmd = self._build_command(
-            code,
-            session_bytes=session_bytes,
-            session_metadata=session_metadata,
-            memory_limit_mb=memory_limit_mb,
-        )
-
+        code_file_path = None
         try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                suffix=".py",
+                encoding="utf-8",
+                delete=False,
+            ) as tmp_file:
+                tmp_file.write(code)
+                code_file_path = tmp_file.name
+
+            cmd = self._build_command(
+                code_file_path,
+                session_bytes=session_bytes,
+                session_metadata=session_metadata,
+                memory_limit_mb=memory_limit_mb,
+            )
+
             process = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -149,6 +166,12 @@ class Sandbox:
         except subprocess.TimeoutExpired:
             status = "error"
             stderr = f"Execution timed out after {timeout_seconds} seconds"
+        finally:
+            if code_file_path and os.path.exists(code_file_path):
+                try:
+                    os.unlink(code_file_path)
+                except OSError:
+                    pass
 
         end_time = time.time()
 
@@ -189,8 +212,8 @@ result
 
 
 if __name__ == "__main__":
-    w = os.fdopen(3, "wb", )
-    r = os.fdopen(4, "rb", )
+    w = sys.stdout.buffer
+    r = sys.stdin.buffer
 
     try:
         req = json.load(r)
@@ -206,9 +229,7 @@ if __name__ == "__main__":
         result = json.dumps(dataclasses.asdict(resp), ensure_ascii=False)
         w.write(str.encode(result))
         w.flush()
-        w.close()
     except Exception as e:
-        print("sandbox exec error", e)
+        print("sandbox exec error", e, file=sys.stderr)
         w.write(str.encode(json.dumps({"sandbox_error": str(e)})))
         w.flush()
-        w.close()

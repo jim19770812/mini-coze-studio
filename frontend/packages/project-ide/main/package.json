@@ -24,7 +24,6 @@
     "@coze-common/chat-uikit": "workspace:*",
     "@coze-common/resource-tree": "workspace:*",
     "@coze-project-ide/biz-components": "workspace:*",
-    "@coze-project-ide/biz-data": "workspace:*",
     "@coze-project-ide/biz-plugin": "workspace:*",
     "@coze-project-ide/biz-plugin-registry-adapter": "workspace:*",
     "@coze-project-ide/biz-workflow": "workspace:*",

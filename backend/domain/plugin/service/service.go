@@ -89,4 +89,8 @@ type PluginService interface {
 	OAuthCode(ctx context.Context, code string, state *dto.OAuthState) (err error)
 	GetAccessToken(ctx context.Context, oa *dto.OAuthInfo) (accessToken string, err error)
 	RevokeAccessToken(ctx context.Context, meta *dto.AuthorizationCodeMeta) (err error)
+
+	// Export / Import
+	ExportPluginZip(ctx context.Context, pluginID int64) (filename string, data []byte, err error)
+	ImportPluginZip(ctx context.Context, spaceID, userID int64, zipBytes []byte, overwrite bool) (*dto.PluginImportResult, error)
 }

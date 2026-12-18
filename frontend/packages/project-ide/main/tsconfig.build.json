@@ -49,9 +49,6 @@
       "path": "../biz-components/tsconfig.build.json"
     },
     {
-      "path": "../biz-data/tsconfig.build.json"
-    },
-    {
       "path": "../biz-plugin-registry-adapter/tsconfig.build.json"
     },
     {

@@ -158,50 +158,12 @@ export const Conversations: React.FC<ConversationsProps> = ({
     }
   }, [value, staticList, dynamicList]);
 
-  const fetchList = async (query?: string) => {
-    setIsLoading(true);
-    let staticRes: ConversationItem[] = [];
-    let dynamicRes: ConversationItem[] = [];
+  const fetchList = async (_query?: string) => {
     setFetchingProjectId(projectId);
-
-    if (enableTypes.includes('static')) {
-      const staticListRes = await workflowApi.ListProjectConversationDef({
-        space_id: globalState.spaceId,
-        project_id: projectId,
-        project_version: globalState.projectCommitVersion,
-        create_method: CreateMethod.ManualCreate,
-        create_env: CreateEnv.Draft,
-        nameLike: query ?? search,
-        limit: MAX_LIMIT,
-      });
-      staticRes =
-        staticListRes.data?.map(item => ({
-          value: item.unique_id || '',
-          label: item.conversation_name || '',
-          conversationId: item.conversation_id || '',
-        })) || [];
-      setStaticList(staticRes);
-    }
-    if (enableTypes.includes('dynamic')) {
-      const dynamicListRes = await workflowApi.ListProjectConversationDef({
-        space_id: globalState.spaceId || '',
-        project_id: projectId,
-        project_version: globalState.projectCommitVersion,
-        create_method: CreateMethod.NodeCreate,
-        create_env: CreateEnv.Draft,
-        nameLike: query ?? search,
-        limit: MAX_LIMIT,
-      });
-      dynamicRes =
-        dynamicListRes.data?.map(item => ({
-          value: item.unique_id || '',
-          label: item.conversation_name || '',
-          conversationId: item.conversation_id || '',
-        })) || [];
-      setDynamicList(dynamicRes);
-    }
+    setStaticList([]);
+    setDynamicList([]);
     setIsLoading(false);
-    return [...staticRes, ...dynamicRes];
+    return [];
   };
 
   const handleSearch = query => {

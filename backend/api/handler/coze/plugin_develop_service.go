@@ -20,7 +20,11 @@ package coze
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/url"
 	"regexp"
+	"strconv"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
@@ -266,39 +270,6 @@ func CheckAndLockPluginEdit(ctx context.Context, c *app.RequestContext) {
 	c.JSON(consts.StatusOK, resp)
 }
 
-// UpdatePlugin .
-// @router /api/plugin_api/update [POST]
-func UpdatePlugin(ctx context.Context, c *app.RequestContext) {
-	var err error
-	var req plugin_develop.UpdatePluginRequest
-	err = c.BindAndValidate(&req)
-	if err != nil {
-		invalidParamRequestResponse(c, err.Error())
-		return
-	}
-
-	if req.PluginID <= 0 {
-		invalidParamRequestResponse(c, "pluginID is invalid")
-		return
-	}
-	if req.AiPlugin == "" {
-		invalidParamRequestResponse(c, "plugin manifest is invalid")
-		return
-	}
-	if req.Openapi == "" {
-		invalidParamRequestResponse(c, "plugin openapi doc is invalid")
-		return
-	}
-
-	resp, err := plugin.PluginApplicationSVC.UpdatePlugin(ctx, &req)
-	if err != nil {
-		internalServerErrorResponse(ctx, c, err)
-		return
-	}
-
-	c.JSON(consts.StatusOK, resp)
-}
-
 // DeleteAPI .
 // @router /api/plugin_api/delete_api [POST]
 func DeleteAPI(ctx context.Context, c *app.RequestContext) {
@@ -376,6 +347,65 @@ func UnpublishPlugin(ctx context.Context, c *app.RequestContext) {
 	c.JSON(consts.StatusOK, map[string]any{
 		"code": 0,
 		"msg":  "success",
+	})
+}
+
+// ExportPlugin exports a plugin and its tools into a zip archive.
+// @router /api/plugin_api/export_plugin [GET]
+func ExportPlugin(ctx context.Context, c *app.RequestContext) {
+	pluginIDStr := c.Query("plugin_id")
+	pluginID, err := strconv.ParseInt(pluginIDStr, 10, 64)
+	if err != nil || pluginID <= 0 {
+		invalidParamRequestResponse(c, "plugin_id is invalid")
+		return
+	}
+
+	filename, data, err := plugin.PluginApplicationSVC.ExportPlugin(ctx, pluginID)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", url.PathEscape(filename)))
+	c.Data(consts.StatusOK, "application/zip", data)
+}
+
+// ImportPlugin imports a plugin from an exported zip archive, preserving IDs.
+// @router /api/plugin_api/import_plugin [POST]
+func ImportPlugin(ctx context.Context, c *app.RequestContext) {
+	fileHeader, err := c.FormFile("file")
+	if err != nil || fileHeader == nil {
+		invalidParamRequestResponse(c, "file is required")
+		return
+	}
+
+	spaceID, _ := strconv.ParseInt(string(c.FormValue("space_id")), 10, 64)
+	overwrite := string(c.FormValue("overwrite")) == "true"
+
+	f, err := fileHeader.Open()
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+	defer f.Close()
+
+	zipBytes, err := io.ReadAll(f)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	res, err := plugin.PluginApplicationSVC.ImportPlugin(ctx, spaceID, zipBytes, overwrite)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": res,
 	})
 }
 

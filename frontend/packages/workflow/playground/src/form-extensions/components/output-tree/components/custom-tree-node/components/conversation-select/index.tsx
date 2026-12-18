@@ -101,45 +101,9 @@ export const ConversationSelect: React.FC<ConversationSelectProps> = ({
     !props.disabled && fetchList();
   }, [projectId, props.disabled]);
 
-  const fetchList = async (query?: string) => {
-    setIsLoading(true);
-
-    if (enableTypes.includes('static')) {
-      const staticListRes = await workflowApi.ListProjectConversationDef({
-        space_id: spaceId,
-        project_id: projectId,
-        project_version: projectCommitVersion,
-        create_method: CreateMethod.ManualCreate,
-        create_env: CreateEnv.Draft,
-        nameLike: query ?? search,
-        limit: MAX_LIMIT,
-      });
-      setStaticList(
-        staticListRes.data?.map(item => ({
-          value: item.conversation_name || '',
-          label: item.conversation_name || '',
-          conversationId: item.conversation_id || '',
-        })) || [],
-      );
-    }
-    if (enableTypes.includes('dynamic')) {
-      const dynamicListRes = await workflowApi.ListProjectConversationDef({
-        space_id: globalState.spaceId || '',
-        project_id: projectId,
-        project_version: projectCommitVersion,
-        create_method: CreateMethod.NodeCreate,
-        create_env: CreateEnv.Draft,
-        nameLike: query ?? search,
-        limit: MAX_LIMIT,
-      });
-      setDynamicList(
-        dynamicListRes.data?.map(item => ({
-          value: item.conversation_name || '',
-          label: item.conversation_name || '',
-          conversationId: item.conversation_id || '',
-        })) || [],
-      );
-    }
+  const fetchList = async (_query?: string) => {
+    setStaticList([]);
+    setDynamicList([]);
     setIsLoading(false);
   };
 

@@ -197,3 +197,45 @@ func DeleteModel(ctx context.Context, c *app.RequestContext) {
 
 	c.JSON(consts.StatusOK, resp)
 }
+
+// GetExecutionRetention .
+// @router /api/admin/config/execution_retention/get [GET]
+func GetExecutionRetention(ctx context.Context, c *app.RequestContext) {
+	days, err := bizConf.Base().GetExecutionRetentionDays(ctx)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, fmt.Errorf("get execution retention failed: %w", err))
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": map[string]any{
+			"retention_days": days,
+		},
+	})
+}
+
+// SaveExecutionRetention .
+// @router /api/admin/config/execution_retention/save [POST]
+func SaveExecutionRetention(ctx context.Context, c *app.RequestContext) {
+	var req struct {
+		RetentionDays int `json:"retention_days"`
+	}
+	if err := c.BindAndValidate(&req); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+	if err := bizConf.Base().SaveExecutionRetentionDays(ctx, req.RetentionDays); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": map[string]any{
+			"retention_days": req.RetentionDays,
+		},
+	})
+}

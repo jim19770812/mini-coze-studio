@@ -21,6 +21,8 @@ import {
 } from '@coze-foundation/account-ui-base';
 import { I18n } from '@coze-arch/i18n';
 
+import { SystemSettingsPanel } from './system-settings-panel';
+
 export const useAccountSettings = () => {
   const tabs = [
     {
@@ -32,6 +34,11 @@ export const useAccountSettings = () => {
       id: 'api-auth',
       tabName: I18n.t('settings_api_authorization'),
       content: () => <PatBody size="small" type="primary" />,
+    },
+    {
+      id: 'system-settings',
+      tabName: '系统设置',
+      content: () => <SystemSettingsPanel />,
     },
   ];
 

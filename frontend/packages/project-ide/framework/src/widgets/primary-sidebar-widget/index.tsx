@@ -19,9 +19,8 @@ import { SplitWidget, type URI } from '@coze-project-ide/client';
 
 import { type WidgetContext } from '@/context';
 
-import { SIDEBAR_RESOURCE_URI, SIDEBAR_CONFIG_URI } from '../../constants/uri';
+import { SIDEBAR_RESOURCE_URI } from '../../constants/uri';
 import { ResourceWidget } from './resource-widget';
-import { ConfigWidget } from './config-widget';
 
 @injectable()
 export class PrimarySidebarWidget extends SplitWidget {
@@ -35,17 +34,12 @@ export class PrimarySidebarWidget extends SplitWidget {
 
   init(uri: URI) {
     this.orientation = 'vertical';
-    this.defaultStretch = [0.7, 0.3];
+    this.defaultStretch = [1];
     this.splitPanels = [
       {
         widgetUri: SIDEBAR_RESOURCE_URI,
         widget: ResourceWidget,
         order: 1,
-      },
-      {
-        widgetUri: SIDEBAR_CONFIG_URI,
-        widget: ConfigWidget,
-        order: 2,
       },
     ];
     super.init(uri);
