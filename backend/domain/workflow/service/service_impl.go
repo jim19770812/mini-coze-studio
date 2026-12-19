@@ -117,8 +117,11 @@ func (i *impl) Create(ctx context.Context, meta *vo.MetaCreate) (int64, error) {
 		return 0, err
 	}
 
-	// save the initialized  canvas information to the draft
+	// save the initialized canvas information to the draft
 	if err = i.Save(ctx, id, meta.InitCanvasSchema); err != nil {
+		if delErr := i.repo.Delete(ctx, id); delErr != nil {
+			logs.CtxWarnf(ctx, "compensate delete orphan workflow meta %d failed: %v", id, delErr)
+		}
 		return 0, err
 	}
 

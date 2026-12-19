@@ -306,6 +306,10 @@ export interface WorkflowPlaygroundRef {
     optType: OperateType;
   }) => void;
   /**
+   * Open published version history drawer
+   */
+  openVersionHistory?: () => void;
+  /**
    * Scroll to a node
    * @param {string} nodeId
    */

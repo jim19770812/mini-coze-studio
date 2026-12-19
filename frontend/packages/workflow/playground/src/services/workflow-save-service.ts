@@ -15,7 +15,7 @@
  */
 
 import { debounce, isEmpty } from 'lodash-es';
-import { inject, injectable } from 'inversify';
+import { inject, injectable, optional } from 'inversify';
 import { StackingContextManager } from '@flowgram-adapter/free-layout-editor';
 import { FlowNodeEntity } from '@flowgram-adapter/free-layout-editor';
 import {
@@ -34,6 +34,7 @@ import {
 import { Emitter, type Disposable } from '@flowgram-adapter/common';
 import { GlobalVariableService } from '@coze-workflow/variable';
 import { WorkflowNodesService } from '@coze-workflow/nodes';
+import { HistoryService } from '@coze-workflow/history';
 import { useWorkflowStore } from '@coze-workflow/base/store';
 import { OperateType, WorkflowMode } from '@coze-workflow/base/api';
 import {
@@ -58,6 +59,7 @@ import { WorkflowPlaygroundContext } from '../workflow-playground-context';
 import {
   WorkflowGlobalStateEntity,
   WorkflowDependencyStateEntity,
+  type PublishedVersionPreviewInfo,
 } from '../entities';
 import { WorkflowOperationService } from './workflow-operation-service';
 
@@ -166,6 +168,10 @@ export class WorkflowSaveService {
 
   @inject(StackingContextManager)
   private readonly stackingContextManager: StackingContextManager;
+
+  @optional()
+  @inject(HistoryService)
+  private readonly historyService?: HistoryService;
 
   protected workflowDocument: WorkflowDocument;
   protected readonly onSavedEmitter = new Emitter<void>();
@@ -434,8 +440,12 @@ export class WorkflowSaveService {
     const FLAGS = getFlags();
 
     try {
-      // Disable saving in read-only state, and also disable saving if in the loaded state
-      if (this.globalState.readonly || this.globalState.loading) {
+      // Disable saving in read-only state, version preview state, and also disable saving if in the loaded state
+      if (
+        this.globalState.readonly ||
+        this.globalState.loading ||
+        this.globalState.isVersionPreview
+      ) {
         return;
       }
       reporter.event({
@@ -534,6 +544,9 @@ export class WorkflowSaveService {
     type,
     entity,
   }: WorkflowContentChangeEvent) => {
+    if (this.globalState.isVersionPreview || this.globalState.readonly) {
+      return;
+    }
     const { getProjectApi } = this.globalState;
     const projectApi = getProjectApi();
     this.globalState.updateConfig({
@@ -615,6 +628,8 @@ export class WorkflowSaveService {
 
     // preload
     await this.initNodeData((workflowJson?.nodes as WorkflowNodeJSON[]) ?? []);
+    useWorkflowStore.getState().setNodes(workflowJson.nodes ?? []);
+    useWorkflowStore.getState().setEdges(workflowJson.edges ?? []);
     await this.workflowDocument.reload(workflowJson, RELOAD_DELAY_TIME);
     if (!this.globalState.readonly) {
       this.saveOnChangeDisposable = this.workflowDocument.onContentChange(
@@ -624,6 +639,82 @@ export class WorkflowSaveService {
 
     await this.fitView();
     this.showRenderLayer();
+  };
+
+  /**
+   * Enter strict read-only preview mode for a published version snapshot.
+   * Flushes any pending draft save first, then locks auto-save completely before rendering the historical canvas.
+   */
+  enterVersionPreview = async (
+    schemaJson: WorkflowJSON,
+    versionInfo: PublishedVersionPreviewInfo,
+  ) => {
+    if (!this.globalState.isVersionPreview) {
+      this.lowPrioritySave.flush?.();
+      this.highPrioritySave.flush?.();
+      await this.waitSaving();
+    }
+
+    this.lowPrioritySave.cancel();
+    this.highPrioritySave.cancel();
+    this.saveOnChangeDisposable?.dispose();
+    this.saveOnChangeDisposable = undefined;
+
+    this.globalState.updateConfig({
+      isVersionPreview: true,
+      previewVersionInfo: versionInfo,
+    });
+    this.playgroundConfig.updateConfig({
+      readonly: true,
+    });
+
+    const normalizedJson: WorkflowJSON = {
+      ...schemaJson,
+      nodes: schemaJson?.nodes ?? [],
+      edges: schemaJson?.edges ?? [],
+    };
+
+    this.hideRenderLayer();
+    try {
+      await this.initNodeData(
+        (normalizedJson.nodes as WorkflowNodeJSON[]) ?? [],
+      );
+      await this.workflowDocument.reload(normalizedJson, RELOAD_DELAY_TIME);
+      await this.fitView();
+    } finally {
+      this.showRenderLayer();
+    }
+  };
+
+  /**
+   * Exit version preview mode (or reload after reverting draft).
+   * Keeps preview lock active until the latest draft has completely finished reloading,
+   * clears undo/redo stack, then unlocks editing and re-attaches auto-save.
+   */
+  exitVersionPreview = async () => {
+    this.lowPrioritySave.cancel();
+    this.highPrioritySave.cancel();
+    this.saveOnChangeDisposable?.dispose();
+    this.saveOnChangeDisposable = undefined;
+
+    try {
+      await this.reloadDocument({});
+      this.historyService?.clear?.();
+    } finally {
+      this.globalState.updateConfig({
+        isVersionPreview: false,
+        previewVersionInfo: null,
+      });
+      this.playgroundConfig.updateConfig({
+        readonly: this.globalState.readonly,
+      });
+      if (!this.globalState.readonly) {
+        this.saveOnChangeDisposable?.dispose();
+        this.saveOnChangeDisposable = this.workflowDocument.onContentChange(
+          this.listenContentChange,
+        );
+      }
+    }
   };
 
   private hideRenderLayer(): void {

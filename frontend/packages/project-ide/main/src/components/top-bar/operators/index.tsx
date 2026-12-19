@@ -15,7 +15,7 @@
  */
 
 import { useNavigate } from 'react-router-dom';
-import React, { type PropsWithChildren, useCallback } from 'react';
+import React, { type PropsWithChildren, useCallback, useState } from 'react';
 
 import { PublishButton } from '@coze-studio/project-publish';
 import {
@@ -28,6 +28,8 @@ import {
   useProjectId,
   useSpaceId,
   useCommitVersion,
+  useActivateWidgetContext,
+  useSendMessageEvent,
 } from '@coze-project-ide/framework';
 import {
   useProjectAuth,
@@ -57,6 +59,9 @@ export const Operators = () => {
   const projectId = useProjectId();
 
   const { version } = useCommitVersion();
+  const activeWidgetContext = useActivateWidgetContext();
+  const { send: sendMessageEvent } = useSendMessageEvent();
+  const [moreMenuVisible, setMoreMenuVisible] = useState(false);
 
   const { modalContextHolder: modalDelete, deleteIntelligence } =
     useDeleteIntelligence({
@@ -88,6 +93,16 @@ export const Operators = () => {
     });
   }, [initialValue, projectInfo]);
 
+  const handleOpenVersionHistory = useCallback(() => {
+    setMoreMenuVisible(false);
+    const activeUri = activeWidgetContext?.uri;
+    if (!activeUri || !activeUri.toString().includes('/workflow/')) {
+      Toast.info('请先在左侧打开一个流程，再查看版本历史');
+      return;
+    }
+    sendMessageEvent(activeUri, { name: 'openVersionHistory' });
+  }, [activeWidgetContext, sendMessageEvent]);
+
   const canDelete = useProjectAuth(
     EProjectPermission.DELETE,
     projectId,
@@ -115,12 +130,17 @@ export const Operators = () => {
           />
           <Popover
             trigger="click"
+            visible={moreMenuVisible}
+            onVisibleChange={setMoreMenuVisible}
             className="rounded-[8px]"
             content={
               <Menu>
                 <Menu.Item
                   className="min-w-[190px] h-[32px] rounded-[4px]"
-                  onClick={handleCopy}
+                  onClick={() => {
+                    setMoreMenuVisible(false);
+                    handleCopy();
+                  }}
                 >
                   {I18n.t('project_ide_duplicate')}
                 </Menu.Item>
@@ -128,7 +148,10 @@ export const Operators = () => {
                 {canDelete ? (
                   <Menu.Item
                     className="min-w-[190px] h-[32px] rounded-[4px]"
-                    onClick={handleDelete}
+                    onClick={() => {
+                      setMoreMenuVisible(false);
+                      handleDelete();
+                    }}
                   >
                     {I18n.t('project_ide_delete_project')}
                   </Menu.Item>
@@ -140,12 +163,21 @@ export const Operators = () => {
                     <Menu.Item
                       disabled={true}
                       className="min-w-[190px] h-[32px] rounded-[4px]"
-                      onClick={handleDelete}
+                      onClick={() => {
+                        setMoreMenuVisible(false);
+                        handleDelete();
+                      }}
                     >
                       {I18n.t('project_ide_delete_project')}
                     </Menu.Item>
                   </Tooltip>
                 )}
+                <Menu.Item
+                  className="min-w-[190px] h-[32px] rounded-[4px]"
+                  onClick={handleOpenVersionHistory}
+                >
+                  版本历史
+                </Menu.Item>
               </Menu>
             }
           >

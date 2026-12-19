@@ -37,9 +37,14 @@ export const StartTestRunButton: React.FC<StartTestRunButtonProps> = props => {
   const {
     config: { frozen },
   } = testFormState;
-  const { projectId, projectCommitVersion } = useGlobalState();
+  const { projectId, projectCommitVersion, isVersionPreview } =
+    useGlobalState();
 
-  const disabled = !!frozen || loading || !!(projectId && projectCommitVersion);
+  const disabled =
+    !!frozen ||
+    loading ||
+    !!(projectId && projectCommitVersion) ||
+    isVersionPreview;
   const testRunReporterService = useTestRunReporterService();
   const { testRunFlow } = useTestRunFlowV2();
 

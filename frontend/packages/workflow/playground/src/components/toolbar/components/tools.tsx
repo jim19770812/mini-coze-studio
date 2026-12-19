@@ -25,6 +25,7 @@ import { useTemplateService } from '@/hooks/use-template-service';
 import type { ITool } from '../type';
 import { StartTestRunButton } from '../../test-run/test-run-button/start-test-run-button';
 import { OpenTraceButton } from '../../test-run/test-run-button/open-trace-button';
+import { HistoryButton } from '../../workflow-header/components';
 import { RoleButton } from '../../flow-role';
 import { useGlobalState } from '../../../hooks';
 import { Zoom } from './zoom';
@@ -40,7 +41,7 @@ export const Tools = (props: ITool) => {
   const templateState = useTemplateService();
 
   const playground = usePlayground();
-  const { isChatflow } = useGlobalState();
+  const { isChatflow, isInIDE } = useGlobalState();
   const enableAddNode = !playground.config.readonly;
   const toolbarRef = useRef<HTMLDivElement>();
   return (
@@ -57,6 +58,12 @@ export const Tools = (props: ITool) => {
         <Comment />
         <AutoLayout />
         <MinimapSwitch {...props} />
+        {isInIDE ? (
+          <>
+            <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
+            <HistoryButton />
+          </>
+        ) : null}
         {enableAddNode ? (
           <>
             <Divider layout="vertical" style={{ height: '16px' }} margin={3} />

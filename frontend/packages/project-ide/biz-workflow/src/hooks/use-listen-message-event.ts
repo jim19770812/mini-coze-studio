@@ -41,6 +41,8 @@ export const useListenWFMessageEvent = (
       if (executeId) {
         ref.current.showTestRunResult(executeId, subExecuteId);
       }
+    } else if (e.name === 'openVersionHistory' && ref.current) {
+      ref.current.openVersionHistory?.();
     }
   });
 

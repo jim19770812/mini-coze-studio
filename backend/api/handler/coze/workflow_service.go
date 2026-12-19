@@ -1082,3 +1082,124 @@ func OpenAPICreateConversation(ctx context.Context, c *app.RequestContext) {
 
 	c.JSON(consts.StatusOK, resp)
 }
+
+// GetPublishedVersionList returns all published versions for a workflow.
+// @router /api/workflow_api/version_list [GET]
+func GetPublishedVersionList(ctx context.Context, c *app.RequestContext) {
+	spaceID, err := strconv.ParseInt(c.Query("space_id"), 10, 64)
+	if err != nil || spaceID <= 0 {
+		invalidParamRequestResponse(c, "space_id is invalid")
+		return
+	}
+	workflowID, err := strconv.ParseInt(c.Query("workflow_id"), 10, 64)
+	if err != nil || workflowID <= 0 {
+		invalidParamRequestResponse(c, "workflow_id is invalid")
+		return
+	}
+
+	data, err := appworkflow.SVC.GetPublishedVersionList(ctx, spaceID, workflowID)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": data,
+	})
+}
+
+// GetPublishedVersionDetail returns full canvas schema for a single published version.
+// @router /api/workflow_api/version_detail [GET]
+func GetPublishedVersionDetail(ctx context.Context, c *app.RequestContext) {
+	spaceID, err := strconv.ParseInt(c.Query("space_id"), 10, 64)
+	if err != nil || spaceID <= 0 {
+		invalidParamRequestResponse(c, "space_id is invalid")
+		return
+	}
+	workflowID, err := strconv.ParseInt(c.Query("workflow_id"), 10, 64)
+	if err != nil || workflowID <= 0 {
+		invalidParamRequestResponse(c, "workflow_id is invalid")
+		return
+	}
+	versionID, err := strconv.ParseInt(c.Query("version_id"), 10, 64)
+	if err != nil || versionID <= 0 {
+		invalidParamRequestResponse(c, "version_id is invalid")
+		return
+	}
+
+	data, err := appworkflow.SVC.GetPublishedVersionDetail(ctx, spaceID, workflowID, versionID)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": data,
+	})
+}
+
+// RevertToPublishedVersion overwrites current workflow draft with a published version's canvas.
+// @router /api/workflow_api/revert_version [POST]
+func RevertToPublishedVersion(ctx context.Context, c *app.RequestContext) {
+	var req struct {
+		SpaceID    int64 `json:"space_id,string"`
+		WorkflowID int64 `json:"workflow_id,string"`
+		VersionID  int64 `json:"version_id,string"`
+	}
+	if err := c.BindAndValidate(&req); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+	if req.SpaceID <= 0 || req.WorkflowID <= 0 || req.VersionID <= 0 {
+		invalidParamRequestResponse(c, "space_id, workflow_id and version_id are required")
+		return
+	}
+
+	data, err := appworkflow.SVC.RevertToPublishedVersion(ctx, req.SpaceID, req.WorkflowID, req.VersionID)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": data,
+	})
+}
+
+// SaveAsWorkflowFromVersion creates a new workflow from a published version's canvas.
+// @router /api/workflow_api/save_as_from_version [POST]
+func SaveAsWorkflowFromVersion(ctx context.Context, c *app.RequestContext) {
+	var req struct {
+		SpaceID    int64  `json:"space_id,string"`
+		WorkflowID int64  `json:"workflow_id,string"`
+		VersionID  int64  `json:"version_id,string"`
+		Name       string `json:"name"`
+		Desc       string `json:"desc"`
+	}
+	if err := c.BindAndValidate(&req); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+	if req.SpaceID <= 0 || req.WorkflowID <= 0 || req.VersionID <= 0 {
+		invalidParamRequestResponse(c, "space_id, workflow_id and version_id are required")
+		return
+	}
+
+	data, err := appworkflow.SVC.SaveAsWorkflowFromVersion(ctx, req.SpaceID, req.WorkflowID, req.VersionID, req.Name, req.Desc)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, err)
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": data,
+	})
+}

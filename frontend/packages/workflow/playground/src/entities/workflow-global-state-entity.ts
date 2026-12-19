@@ -101,6 +101,14 @@ export enum WorkflowExecStatus {
   DONE = 'done',
 }
 
+export interface PublishedVersionPreviewInfo {
+  versionId: string;
+  version: string;
+  versionDescription?: string;
+  creatorName?: string;
+  createdAt: number;
+}
+
 /**
  * Current process status
  */
@@ -176,6 +184,13 @@ export interface WorkflowGlobalState {
    * Knowledge Base Information
    */
   sharedDataSet?: DataSetStore;
+
+  /** Whether currently previewing a published historical version (strict read-only lock) */
+  isVersionPreview?: boolean;
+  /** Currently previewed published version metadata */
+  previewVersionInfo?: PublishedVersionPreviewInfo | null;
+  /** Whether the published version history drawer is open */
+  versionHistoryDrawerVisible?: boolean;
 }
 
 /**
@@ -206,6 +221,9 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
       isInitWorkflow: false,
       isBindDouyin: false,
       sharedDataSet: new DataSetStore(),
+      isVersionPreview: false,
+      previewVersionInfo: null,
+      versionHistoryDrawerVisible: false,
     };
   }
 
@@ -586,7 +604,23 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
    * The process cannot be edited, such as: the process in practice run, the process in preview state cannot be edited, the component configuration readonly, etc
    */
   get readonly(): boolean {
-    return this.config.preview || this.isExecuting;
+    return (
+      this.config.preview ||
+      this.isExecuting ||
+      Boolean(this.config.isVersionPreview)
+    );
+  }
+
+  get isVersionPreview(): boolean {
+    return Boolean(this.config.isVersionPreview);
+  }
+
+  get previewVersionInfo(): PublishedVersionPreviewInfo | null {
+    return this.config.previewVersionInfo ?? null;
+  }
+
+  get versionHistoryDrawerVisible(): boolean {
+    return Boolean(this.config.versionHistoryDrawerVisible);
   }
 
   get isFromExplore(): boolean {
@@ -629,7 +663,9 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
       .getEntity<PlaygroundConfigEntity>(PlaygroundConfigEntity)
       ?.updateConfig({
         readonly:
-          status === WorkflowExecStatus.EXECUTING || this.config.preview,
+          status === WorkflowExecStatus.EXECUTING ||
+          this.config.preview ||
+          Boolean(this.config.isVersionPreview),
       });
     this.fireChange();
   }

@@ -36,7 +36,8 @@ import styles from './index.module.less';
 
 const WorkFlowHeader: React.FC = () => {
   const globalState = useGlobalState();
-  const { readonly, info, playgroundProps, workflowId } = globalState;
+  const { readonly, info, playgroundProps, workflowId, isVersionPreview } =
+    globalState;
 
   return (
     <div className={styles.container}>
@@ -62,11 +63,11 @@ const WorkFlowHeader: React.FC = () => {
         {/* will support soon */}
         {IS_OPEN_SOURCE ? null : <ReferenceButton workflowId={workflowId} />}
 
+        <HistoryButton />
+
         {IS_OPEN_SOURCE ? null : (
           <>
             {!readonly && <CreditButton />}
-
-            <HistoryButton />
 
             <CollaboratorsButton />
 
@@ -74,7 +75,7 @@ const WorkFlowHeader: React.FC = () => {
           </>
         )}
 
-        <PublishButton />
+        {!isVersionPreview && <PublishButton />}
 
         <DuplicateButton mode={readonly ? 'button' : 'icon'} />
       </div>

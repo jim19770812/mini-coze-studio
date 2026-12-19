@@ -23,6 +23,7 @@ export {
   WorkflowExecStatus,
   WorkflowGlobalStateEntity,
   type WorkflowGlobalState,
+  type PublishedVersionPreviewInfo,
 } from './workflow-global-state-entity';
 export { WorkflowTestFormStateEntity } from './workflow-test-form-state-entity';
 export { WorkflowTemplateStateEntity } from './workflow-template-state-entity';

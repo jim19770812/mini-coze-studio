@@ -15,7 +15,11 @@
  */
 
 export { SubmitButton } from './submit-button';
-export { HistoryButton } from './history-button';
+export {
+  HistoryButton,
+  PublishedVersionDrawer,
+  VersionPreviewBanner,
+} from './history-button';
 export { DuplicateButton } from './duplicate-button';
 export { CollaboratorsButton } from './collaborators-button';
 export { ReferenceButton } from './reference-button';

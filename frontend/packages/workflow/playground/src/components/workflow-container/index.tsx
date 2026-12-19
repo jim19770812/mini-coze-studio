@@ -46,6 +46,10 @@ import { WorkflowRefreshModal } from '../workflow-refresh-modal';
 import { WorkflowOuterSideSheetHolder } from '../workflow-outer-side-sheet';
 import { WorkflowInnerSideSheetHolder } from '../workflow-inner-side-sheet';
 import { useCommitAction } from '../workflow-header/components/history-button/components/history-drawer/use-commit-action';
+import {
+  PublishedVersionDrawer,
+  VersionPreviewBanner,
+} from '../workflow-header/components';
 import WorkflowHeader from '../workflow-header';
 import { Toolbar } from '../toolbar';
 import { useResultSideSheetVisible } from '../test-run/execute-result/execute-result-side-sheet/hooks/use-result-side-sheet-visible';
@@ -185,6 +189,9 @@ const WorkflowContainer = forwardRef<
     resetToHistory: ({ commitId, optType }) => {
       resetToCommitById(commitId, optType);
     },
+    openVersionHistory: () => {
+      workflowState.updateConfig({ versionHistoryDrawerVisible: true });
+    },
     scrollToNode: (nodeId: string) => {
       if (nodeId) {
         scrollToNode(nodeId);
@@ -225,6 +232,7 @@ const WorkflowContainer = forwardRef<
               <WorkflowHeader />
             )}
             <RetrieveBanner />
+            <VersionPreviewBanner />
             {/* No need to display within the project */}
             {!workflowState.projectId && <ModifyBanner />}
             <div className={`${styles.workflowContent} clean-code`}>
@@ -269,6 +277,7 @@ const WorkflowContainer = forwardRef<
           </div>
           <WorkflowOuterSideSheetHolder />
         </div>
+        <PublishedVersionDrawer />
         <ChatTestRunPauseSideSheet />
       </QueryClientProvider>
     );
