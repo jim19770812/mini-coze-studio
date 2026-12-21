@@ -300,6 +300,7 @@ func (s *SearchApplicationService) GetUserRecentlyEditIntelligence(ctx context.C
 
 	res, err := SearchSVC.DomainSVC.SearchProjects(ctx, &searchEntity.SearchProjectsRequest{
 		OwnerID:        *userID,
+		ViewerID:       *userID,
 		Types:          req.Types,
 		IsRecentlyOpen: true,
 		OrderFiledName: search2.FieldOfRecentlyOpenTime,
@@ -403,6 +404,9 @@ func (s *SearchApplicationService) buildProjectOtherInfo(doc *searchEntity.Proje
 
 func searchRequestTo2Do(userID int64, req *intelligence.GetDraftIntelligenceListRequest) *searchEntity.SearchProjectsRequest {
 	orderBy := func() string {
+		if req.GetRecentlyOpen() {
+			return search2.FieldOfRecentlyOpenTime
+		}
 		switch req.GetOrderBy() {
 		case intelligence.OrderBy_PublishTime:
 			return search2.FieldOfPublishTime
@@ -419,6 +423,7 @@ func searchRequestTo2Do(userID int64, req *intelligence.GetDraftIntelligenceList
 		SpaceID:        req.GetSpaceID(),
 		Name:           req.GetName(),
 		OwnerID:        0,
+		ViewerID:       userID,
 		Limit:          req.GetSize(),
 		Cursor:         req.GetCursorID(),
 		OrderFiledName: orderBy,

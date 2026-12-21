@@ -175,7 +175,15 @@ export const BotCard: React.FC<BotCardProps> = ({
       default:
     }
 
-    return formatDate(Number(timestamp), getFormatDateType(Number(timestamp)));
+    let ts = Number(timestamp);
+    if (!Number.isFinite(ts) || ts <= 0) {
+      ts = Number(update_time);
+    }
+    if (!Number.isFinite(ts) || ts <= 0) {
+      return '-';
+    }
+
+    return formatDate(ts, getFormatDateType(ts));
   }, [timePrefixType, publish_time, update_time, recently_open_time]);
 
   // Whether to display the card layering operation button

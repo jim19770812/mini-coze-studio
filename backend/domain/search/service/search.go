@@ -91,6 +91,7 @@ func (s *searchImpl) SearchProjects(ctx context.Context, req *searchEntity.Searc
 		if err != nil {
 			return nil, err
 		}
+		recentlyOpenMap := s.loadRecentlyOpenAppMap(ctx, req.ViewerID, apps)
 
 		for _, a := range apps {
 			hasPub := 0
@@ -107,17 +108,25 @@ func (s *searchImpl) SearchProjects(ctx context.Context, req *searchEntity.Searc
 			ownerID := a.OwnerID
 			createdAt := a.CreatedAt
 			updatedAt := a.UpdatedAt
+			recentlyOpenAt := recentlyOpenMap[a.ID]
+			if recentlyOpenAt == 0 {
+				recentlyOpenAt = a.UpdatedAt
+			}
+			if recentlyOpenAt == 0 {
+				recentlyOpenAt = a.CreatedAt
+			}
 			docs = append(docs, &searchEntity.ProjectDocument{
-				ID:            a.ID,
-				Type:          intelCommon.IntelligenceType_Project,
-				Status:        intelCommon.IntelligenceStatus_Using,
-				Name:          &name,
-				SpaceID:       &spaceID,
-				OwnerID:       &ownerID,
-				HasPublished:  &hasPub,
-				CreateTimeMS:  &createdAt,
-				UpdateTimeMS:  &updatedAt,
-				PublishTimeMS: &pubTime,
+				ID:             a.ID,
+				Type:           intelCommon.IntelligenceType_Project,
+				Status:         intelCommon.IntelligenceStatus_Using,
+				Name:           &name,
+				SpaceID:        &spaceID,
+				OwnerID:        &ownerID,
+				HasPublished:   &hasPub,
+				CreateTimeMS:   &createdAt,
+				UpdateTimeMS:   &updatedAt,
+				PublishTimeMS:  &pubTime,
+				RecentlyOpenMS: &recentlyOpenAt,
 			})
 		}
 	}
@@ -225,6 +234,37 @@ func (s *searchImpl) loadPublishedAppMap(ctx context.Context, apps []appDraftRow
 		res[r.AppID] = r.PublishAt
 	}
 	return res, nil
+}
+
+func (s *searchImpl) loadRecentlyOpenAppMap(ctx context.Context, viewerID int64, apps []appDraftRow) map[int64]int64 {
+	res := make(map[int64]int64)
+	if len(apps) == 0 {
+		return res
+	}
+	ids := make([]int64, 0, len(apps))
+	for _, a := range apps {
+		ids = append(ids, a.ID)
+	}
+	type row struct {
+		AppID          int64 `gorm:"column:app_id"`
+		RecentlyOpenAt int64 `gorm:"column:recently_open_at"`
+	}
+	var rows []row
+	q := s.db.WithContext(ctx).Table("app_user")
+	if viewerID > 0 {
+		q = q.Select("app_id, recently_open_at").Where("user_id = ? AND app_id IN ?", viewerID, ids)
+	} else {
+		q = q.Select("app_id, MAX(recently_open_at) AS recently_open_at").Where("app_id IN ?", ids).Group("app_id")
+	}
+	if err := q.Find(&rows).Error; err != nil {
+		return res
+	}
+	for _, r := range rows {
+		if r.RecentlyOpenAt > 0 {
+			res[r.AppID] = r.RecentlyOpenAt
+		}
+	}
+	return res
 }
 
 func (s *searchImpl) loadPublishedAgentMap(ctx context.Context, agents []singleAgentDraftRow) (map[int64]int64, error) {
@@ -467,6 +507,8 @@ func projectSortValue(doc *searchEntity.ProjectDocument, field string) int64 {
 		return doc.GetCreateTime()
 	case searchModel.FieldOfPublishTime:
 		return doc.GetPublishTime()
+	case searchModel.FieldOfRecentlyOpenTime:
+		return doc.GetRecentlyOpenTime()
 	default:
 		return doc.GetUpdateTime()
 	}

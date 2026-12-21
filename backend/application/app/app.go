@@ -423,6 +423,9 @@ func (a *APPApplicationService) ReportUserBehavior(ctx context.Context, req *pla
 		return nil, err
 	}
 
+	nowMS := time.Now().UnixMilli()
+	a.recordAppRecentlyOpen(ctx, req.ResourceID, uid, nowMS)
+
 	err = a.projectEventBus.PublishProject(ctx, &searchEntity.ProjectDomainEvent{
 		OpType: searchEntity.Updated,
 		Project: &searchEntity.ProjectDocument{
@@ -430,7 +433,7 @@ func (a *APPApplicationService) ReportUserBehavior(ctx context.Context, req *pla
 			SpaceID:        req.SpaceID,
 			Type:           common.IntelligenceType_Project,
 			IsRecentlyOpen: ptr.Of(1),
-			RecentlyOpenMS: ptr.Of(time.Now().UnixMilli()),
+			RecentlyOpenMS: ptr.Of(nowMS),
 		},
 	})
 	if err != nil {

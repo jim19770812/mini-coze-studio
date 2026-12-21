@@ -35,12 +35,13 @@ const (
 )
 
 type appUserRow struct {
-	ID        int64 `gorm:"column:id;primaryKey;autoIncrement:true"`
-	AppID     int64 `gorm:"column:app_id"`
-	UserID    int64 `gorm:"column:user_id"`
-	RoleType  int32 `gorm:"column:role_type"`
-	CreatedAt int64 `gorm:"column:created_at"`
-	UpdatedAt int64 `gorm:"column:updated_at"`
+	ID             int64 `gorm:"column:id;primaryKey;autoIncrement:true"`
+	AppID          int64 `gorm:"column:app_id"`
+	UserID         int64 `gorm:"column:user_id"`
+	RoleType       int32 `gorm:"column:role_type"`
+	RecentlyOpenAt int64 `gorm:"column:recently_open_at"`
+	CreatedAt      int64 `gorm:"column:created_at"`
+	UpdatedAt      int64 `gorm:"column:updated_at"`
 }
 
 func (appUserRow) TableName() string {
@@ -135,13 +136,44 @@ func (a *APPApplicationService) ensureAppMember(ctx context.Context, appID, user
 		return nil
 	}
 	now := time.Now().UnixMilli()
+	openAt := int64(0)
+	if roleType == appRoleAdmin {
+		openAt = now
+	}
 	return a.db.WithContext(ctx).Create(&appUserRow{
-		AppID:     appID,
-		UserID:    userID,
-		RoleType:  roleType,
-		CreatedAt: now,
-		UpdatedAt: now,
+		AppID:          appID,
+		UserID:         userID,
+		RoleType:       roleType,
+		RecentlyOpenAt: openAt,
+		CreatedAt:      now,
+		UpdatedAt:      now,
 	}).Error
+}
+
+func (a *APPApplicationService) recordAppRecentlyOpen(ctx context.Context, appID, userID, nowMS int64) {
+	if a.db == nil || appID <= 0 || userID <= 0 || nowMS <= 0 {
+		return
+	}
+	res := a.db.WithContext(ctx).Model(&appUserRow{}).
+		Where("app_id = ? AND user_id = ?", appID, userID).
+		Update("recently_open_at", nowMS)
+	if res.Error != nil || res.RowsAffected > 0 {
+		return
+	}
+	var ownerID int64
+	if err := a.db.WithContext(ctx).Table("app_draft").
+		Select("owner_id").
+		Where("id = ? AND deleted_at IS NULL", appID).
+		Scan(&ownerID).Error; err == nil && ownerID == userID {
+		_ = a.db.WithContext(ctx).Create(&appUserRow{
+			AppID:          appID,
+			UserID:         userID,
+			RoleType:       appRoleAdmin,
+			RecentlyOpenAt: nowMS,
+			CreatedAt:      nowMS,
+			UpdatedAt:      nowMS,
+		}).Error
+	}
 }
 
 func (a *APPApplicationService) deleteAppMembers(ctx context.Context, appID int64) {

@@ -271,7 +271,7 @@ export const AppMembersButton: React.FC<{ projectId: string }> = ({
           }}
           data-testid="project.ide.app-members-button"
         >
-          用户管理
+          协作用户管理
         </Button>
         <span className="text-[12px] text-[#1D1C2380] whitespace-nowrap">
           {members.length}人
@@ -279,7 +279,7 @@ export const AppMembersButton: React.FC<{ projectId: string }> = ({
       </div>
 
       <Modal
-        title="应用用户管理"
+        title="协作用户管理"
         visible={membersModalOpen}
         onCancel={() => setMembersModalOpen(false)}
         footer={
