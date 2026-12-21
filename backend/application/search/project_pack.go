@@ -77,10 +77,16 @@ func (p *projectBase) GetUserInfo(ctx context.Context, userID int64) *common.Use
 		return nil
 	}
 
+	uniqueName := u.Email
+	if uniqueName == "" {
+		uniqueName = u.UniqueName
+	}
+
 	return &common.User{
 		UserID:         u.UserID,
+		Nickname:       u.Name,
 		AvatarURL:      u.IconURL,
-		UserUniqueName: u.UniqueName,
+		UserUniqueName: uniqueName,
 	}
 }
 

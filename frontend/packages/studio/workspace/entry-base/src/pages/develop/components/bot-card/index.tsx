@@ -36,7 +36,15 @@ import {
   IconCozStarFill,
   IconCozWarningCircleFill,
 } from '@coze-arch/coze-design/icons';
-import { Avatar, IconButton, Menu, Tag, Toast, Tooltip } from '@coze-arch/coze-design';
+import {
+  Avatar,
+  IconButton,
+  Menu,
+  Tag,
+  Toast,
+  Tooltip,
+  Typography,
+} from '@coze-arch/coze-design';
 import { formatDate, getFormatDateType } from '@coze-arch/bot-utils';
 import { useSpaceStore } from '@coze-arch/bot-studio-store';
 import { ConnectorDynamicStatus } from '@coze-arch/bot-api/developer_api';
@@ -102,6 +110,7 @@ export const BotCard: React.FC<BotCardProps> = ({
 
   const { id, name, icon_url, space_id, description, update_time, status } =
     basic_info ?? {};
+  const creatorEmail = owner_info?.user_unique_name || owner_info?.nickname;
 
   const hideOperation = useSpaceStore(store => store.space.hide_operation);
 
@@ -253,8 +262,37 @@ export const BotCard: React.FC<BotCardProps> = ({
             />
           </div>
 
-          {/* Projects/Agents */}
-          <IntelligenceTag intelligenceType={type} />
+          {/* Projects/Agents & Creator Email */}
+          <div className="flex items-center gap-[8px] min-w-0 h-[20px]">
+            <IntelligenceTag intelligenceType={type} />
+            {creatorEmail ? (
+              <div className="flex items-center gap-[4px] min-w-0 flex-1 coz-fg-secondary text-[12px] leading-[16px]">
+                <Avatar
+                  className="w-[16px] h-[16px] flex-shrink-0"
+                  src={owner_info?.avatar_url}
+                />
+                <Typography.Text
+                  className="coz-fg-secondary text-[12px] leading-[16px] min-w-0"
+                  ellipsis={{
+                    showTooltip: {
+                      opts: {
+                        theme: 'dark',
+                        content: (
+                          <span onClick={e => e.stopPropagation()}>
+                            {creatorEmail}
+                          </span>
+                        ),
+                      },
+                      type: 'tooltip',
+                    },
+                    rows: 1,
+                  }}
+                >
+                  {creatorEmail}
+                </Typography.Text>
+              </div>
+            ) : null}
+          </div>
 
           {/* Bot author information */}
           {!!owner_info && (

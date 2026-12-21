@@ -26,21 +26,21 @@ export const IntelligenceTag: React.FC<IntelligenceTagProps> = ({
 }) => {
   if (intelligenceType === IntelligenceType.Project) {
     return (
-      <Tag color="brand" size="small" className="w-fit">
+      <Tag color="brand" size="small" className="w-fit flex-shrink-0">
         {I18n.t('develop_list_card_tag_project')}
       </Tag>
     );
   }
   if (intelligenceType === IntelligenceType.Bot) {
     return (
-      <Tag color="primary" size="small" className="w-fit">
+      <Tag color="primary" size="small" className="w-fit flex-shrink-0">
         {I18n.t('develop_list_card_tag_agent')}
       </Tag>
     );
   }
   if (intelligenceType === IntelligenceType.DouyinAvatarBot) {
     return (
-      <Tag color="red" size="small" className="w-fit">
+      <Tag color="red" size="small" className="w-fit flex-shrink-0">
         {/* TODO: i18n copywriting */}
         抖音分身
       </Tag>

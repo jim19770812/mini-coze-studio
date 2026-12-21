@@ -114,7 +114,11 @@ export const ProjectFormModal: React.FC<BizProjectFormModalProps> = ({
         }}
         onValueChange={onValuesChange}
       >
-        {selectSpace ? <SpaceFormSelect field={filedKeyMap.space_id} /> : null}
+        {selectSpace ? (
+          <div style={{ display: 'none' }} aria-hidden="true">
+            <SpaceFormSelect field={filedKeyMap.space_id} />
+          </div>
+        ) : null}
         <ProjectInfoFieldFragment
           showMonetizeConfig={showMonetizeConfig}
           onBeforeUpload={onBeforeUpload}

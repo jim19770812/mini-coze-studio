@@ -44,7 +44,8 @@ export const produceCopyIntelligenceData = ({
         user_id: userInfo?.user_id_str,
         nickname: userInfo?.name,
         avatar_url: userInfo?.avatar_url,
-        user_unique_name: userInfo?.app_user_info.user_unique_name,
+        user_unique_name:
+          userInfo?.email || userInfo?.app_user_info.user_unique_name,
         user_label: userLabel || undefined,
       },
       basic_info: basicInfo,

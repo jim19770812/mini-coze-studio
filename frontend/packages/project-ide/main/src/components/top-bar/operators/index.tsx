@@ -29,8 +29,6 @@ import {
   useProjectId,
   useSpaceId,
   useCommitVersion,
-  useActivateWidgetContext,
-  useSendMessageEvent,
 } from '@coze-project-ide/framework';
 import {
   useProjectAuth,
@@ -61,8 +59,6 @@ export const Operators = () => {
   const projectId = useProjectId();
 
   const { version } = useCommitVersion();
-  const activeWidgetContext = useActivateWidgetContext();
-  const { send: sendMessageEvent } = useSendMessageEvent();
   const [moreMenuVisible, setMoreMenuVisible] = useState(false);
   const {
     openExportModal,
@@ -100,16 +96,6 @@ export const Operators = () => {
       projectId: projectInfo?.id || '',
     });
   }, [initialValue, projectInfo]);
-
-  const handleOpenVersionHistory = useCallback(() => {
-    setMoreMenuVisible(false);
-    const activeUri = activeWidgetContext?.uri;
-    if (!activeUri || !activeUri.toString().includes('/workflow/')) {
-      Toast.info('请先在左侧打开一个流程，再查看版本历史');
-      return;
-    }
-    sendMessageEvent(activeUri, { name: 'openVersionHistory' });
-  }, [activeWidgetContext, sendMessageEvent]);
 
   const isAppAdmin = useAppCollabStore(state => state.isAdmin);
   const canDelete =
@@ -180,12 +166,6 @@ export const Operators = () => {
                     </Menu.Item>
                   </Tooltip>
                 )}
-                <Menu.Item
-                  className="min-w-[190px] h-[32px] rounded-[4px]"
-                  onClick={handleOpenVersionHistory}
-                >
-                  版本历史
-                </Menu.Item>
                 <Menu.Item
                   className="min-w-[190px] h-[32px] rounded-[4px]"
                   disabled={importingFlows}
