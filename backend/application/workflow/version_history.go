@@ -117,6 +117,9 @@ func (w *ApplicationService) validateWorkflowAccessInSpace(ctx context.Context, 
 	if wf.SpaceID != spaceID {
 		return nil, errors.New("workflow does not belong to current space")
 	}
+	if err := w.checkWorkflowAppMember(ctx, uID, workflowID); err != nil {
+		return nil, err
+	}
 	return wf.Meta, nil
 }
 
@@ -132,6 +135,7 @@ func (w *ApplicationService) GetPublishedVersionList(ctx context.Context, spaceI
 		return nil, err
 	}
 	w.fillVersionCreatorNames(ctx, list)
+	w.fillVersionAdminFlags(ctx, meta.AppID, list)
 
 	latestVer := ""
 	if meta.LatestPublishedVersion != nil {
@@ -146,7 +150,8 @@ func (w *ApplicationService) GetPublishedVersionList(ctx context.Context, spaceI
 
 // GetPublishedVersionDetail returns full canvas schema for a single published version (for read-only preview).
 func (w *ApplicationService) GetPublishedVersionDetail(ctx context.Context, spaceID, workflowID, versionID int64) (*service.PublishedVersionDetail, error) {
-	if _, err := w.validateWorkflowAccessInSpace(ctx, spaceID, workflowID); err != nil {
+	meta, err := w.validateWorkflowAccessInSpace(ctx, spaceID, workflowID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -158,12 +163,16 @@ func (w *ApplicationService) GetPublishedVersionDetail(ctx context.Context, spac
 		return nil, fmt.Errorf("published version %d not found", versionID)
 	}
 	w.fillVersionCreatorNames(ctx, []*service.PublishedVersionSummary{&detail.PublishedVersionSummary})
+	w.fillVersionAdminFlags(ctx, meta.AppID, []*service.PublishedVersionSummary{&detail.PublishedVersionSummary})
 	return detail, nil
 }
 
 // RevertToPublishedVersion overwrites current workflow_draft using the target published version canvas.
 func (w *ApplicationService) RevertToPublishedVersion(ctx context.Context, spaceID, workflowID, versionID int64) (*RevertVersionData, error) {
 	if _, err := w.validateWorkflowAccessInSpace(ctx, spaceID, workflowID); err != nil {
+		return nil, err
+	}
+	if err := w.checkWorkflowNotLockedByOther(ctx, ctxutil.MustGetUIDFromCtx(ctx), workflowID); err != nil {
 		return nil, err
 	}
 

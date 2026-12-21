@@ -39,7 +39,8 @@ const PluginMockSet = ({
   node: FlowNodeEntity;
   readonly?: boolean;
 }) => {
-  const { workflowId, spaceId, isCollaboratorMode, info } = useGlobalState();
+  const { workflowId, spaceId, isCollaboratorMode, isInIDE, info } =
+    useGlobalState();
   const ref = useRef<MockSetSelectActions>(null);
   const workflowNode = useMemo(() => new WorkflowNode(node), [node]);
 
@@ -58,8 +59,8 @@ const PluginMockSet = ({
     node?.flowNodeType !== StandardNodeType.Api ||
     // collaboration mode no permission
     (isCollaboratorMode && !vcsData?.can_edit) ||
-    // Non-collaborative mode only you can see
-    (!isCollaboratorMode && !info.creator?.self)
+    // Non-collaborative mode only you or project collaborators can see
+    (!isCollaboratorMode && !info.creator?.self && !isInIDE)
   ) {
     return null;
   }

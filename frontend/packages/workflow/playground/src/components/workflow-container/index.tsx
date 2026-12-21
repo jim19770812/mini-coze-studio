@@ -55,6 +55,7 @@ import { Toolbar } from '../toolbar';
 import { useResultSideSheetVisible } from '../test-run/execute-result/execute-result-side-sheet/hooks/use-result-side-sheet-visible';
 import { TemplatePanel, TemplatePreview } from '../template-panel';
 import RetrieveBanner from '../retrieve-banner';
+import { WorkflowLockBanner } from '../workflow-lock-banner';
 import { ProblemPanel } from '../problem-panel';
 import { ModifyBanner } from '../modify-banner';
 import { DragTooltip } from '../drag-tooltip';
@@ -233,6 +234,7 @@ const WorkflowContainer = forwardRef<
             )}
             <RetrieveBanner />
             <VersionPreviewBanner />
+            <WorkflowLockBanner />
             {/* No need to display within the project */}
             {!workflowState.projectId && <ModifyBanner />}
             <div className={`${styles.workflowContent} clean-code`}>

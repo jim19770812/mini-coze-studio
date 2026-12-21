@@ -23,6 +23,7 @@ import (
 
 	"github.com/coze-dev/coze-studio/backend/domain/user/internal/dal"
 	"github.com/coze-dev/coze-studio/backend/domain/user/internal/dal/model"
+	"github.com/coze-dev/coze-studio/backend/infra/idgen"
 )
 
 func NewUserRepo(db *gorm.DB) UserRepository {
@@ -51,6 +52,7 @@ type UserRepository interface {
 type SpaceRepository interface {
 	CreateSpace(ctx context.Context, space *model.Space) error
 	GetSpaceByIDs(ctx context.Context, spaceIDs []int64) ([]*model.Space, error)
+	GetOrCreateSharedSpace(ctx context.Context, idGen idgen.IDGenerator, creatorID int64) (*model.Space, error)
 	AddSpaceUser(ctx context.Context, spaceUser *model.SpaceUser) error
 	GetSpaceList(ctx context.Context, userID int64) ([]*model.SpaceUser, error)
 }

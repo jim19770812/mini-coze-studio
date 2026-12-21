@@ -36,7 +36,7 @@ import {
   IconCozStarFill,
   IconCozWarningCircleFill,
 } from '@coze-arch/coze-design/icons';
-import { Avatar, IconButton, Menu, Tooltip } from '@coze-arch/coze-design';
+import { Avatar, IconButton, Menu, Tag, Toast, Tooltip } from '@coze-arch/coze-design';
 import { formatDate, getFormatDateType } from '@coze-arch/bot-utils';
 import { useSpaceStore } from '@coze-arch/bot-studio-store';
 import { ConnectorDynamicStatus } from '@coze-arch/bot-api/developer_api';
@@ -93,7 +93,7 @@ export const BotCard: React.FC<BotCardProps> = ({
   const {
     basic_info,
     type,
-    permission_info: { in_collaboration, can_delete } = {},
+    permission_info: { in_collaboration, can_delete, can_view = true } = {},
     publish_info: { publish_time, connectors, has_published } = {},
     other_info: { recently_open_time } = {},
     owner_info,
@@ -183,11 +183,19 @@ export const BotCard: React.FC<BotCardProps> = ({
           'relative',
           'overflow-hidden transition duration-150 ease-out hover:shadow-[0_6px_8px_0_rgba(28,31,35,6%)]',
           'coz-stroke-primary coz-mg-card',
+          !can_view && 'opacity-60 grayscale',
         ])}
       >
         <div
-          className="h-full w-full cursor-pointer flex flex-col gap-[12px] px-[16px] py-[16px]"
+          className={classNames(
+            'h-full w-full flex flex-col gap-[12px] px-[16px] py-[16px]',
+            can_view ? 'cursor-pointer' : 'cursor-not-allowed',
+          )}
           onClick={() => {
+            if (!can_view) {
+              Toast.warning('您不是该应用的协作用户，无权限进入');
+              return;
+            }
             if (onClick?.()) {
               return;
             }
@@ -226,6 +234,11 @@ export const BotCard: React.FC<BotCardProps> = ({
                   <>
                     {/* Publish status icon */}
                     {renderPublishStatusIcon()}
+                    {!can_view ? (
+                      <Tag size="mini" color="grey">
+                        无权限
+                      </Tag>
+                    ) : null}
                     {headerExtra}
                   </>
                 )}

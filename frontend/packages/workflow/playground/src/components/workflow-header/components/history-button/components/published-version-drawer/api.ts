@@ -23,6 +23,7 @@ export interface PublishedVersionItem {
   commit_id: string;
   creator_id: string;
   creator_name: string;
+  creator_is_admin?: boolean;
   created_at: number;
 }
 

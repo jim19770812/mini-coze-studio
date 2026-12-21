@@ -408,11 +408,13 @@ const ResourceFolder = forwardRef<RefType, Props>(
     });
 
     useEffect(() => {
+      const nextChildren =
+        _resourceTree instanceof Array ? _resourceTree : [_resourceTree];
       resourceTreeRef.current = {
         ...ROOT_NODE,
-        children:
-          _resourceTree instanceof Array ? _resourceTree : [_resourceTree],
+        children: nextChildren,
       };
+      changeResourceMap(mapResourceTree(nextChildren));
       setResourceTree(resourceTreeRef.current);
       clearOptimismSavingMap();
     }, [_resourceTree]);

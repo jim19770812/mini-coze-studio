@@ -17,6 +17,8 @@
 package app
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
 	"github.com/coze-dev/coze-studio/backend/domain/app/repository"
@@ -59,6 +61,8 @@ func InitService(components *ServiceComponents) (*APPApplicationService, error) 
 
 	APPApplicationSVC.DomainSVC = domainSVC
 	APPApplicationSVC.appRepo = appRepo
+	APPApplicationSVC.db = components.DB
+	APPApplicationSVC.cacheCli = components.CacheCli
 
 	APPApplicationSVC.oss = components.OSS
 	APPApplicationSVC.projectEventBus = components.ProjectEventBus
@@ -66,6 +70,10 @@ func InitService(components *ServiceComponents) (*APPApplicationService, error) 
 	APPApplicationSVC.userSVC = components.UserSVC
 	APPApplicationSVC.connectorSVC = components.ConnectorSVC
 	APPApplicationSVC.variablesSVC = components.VariablesSVC
+
+	if err := ensureAppAdminMembers(context.Background(), components.DB); err != nil {
+		return nil, err
+	}
 
 	return APPApplicationSVC, nil
 }

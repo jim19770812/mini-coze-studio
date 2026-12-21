@@ -239,3 +239,45 @@ func SaveExecutionRetention(ctx context.Context, c *app.RequestContext) {
 		},
 	})
 }
+
+// GetCollabConfig returns workflow lock TTL and collaboration polling interval.
+// @router /api/admin/config/collab/get [GET]
+func GetCollabConfig(ctx context.Context, c *app.RequestContext) {
+	cfg, err := bizConf.Base().GetCollabConfig(ctx)
+	if err != nil {
+		internalServerErrorResponse(ctx, c, fmt.Errorf("get collab config failed: %w", err))
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": cfg,
+	})
+}
+
+// SaveCollabConfig validates and persists workflow lock TTL and collaboration polling interval.
+// @router /api/admin/config/collab/save [POST]
+func SaveCollabConfig(ctx context.Context, c *app.RequestContext) {
+	var req struct {
+		WorkflowLockTTLSeconds    int `json:"workflow_lock_ttl_seconds"`
+		CollabPollIntervalSeconds int `json:"collab_poll_interval_seconds"`
+	}
+	if err := c.BindAndValidate(&req); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+	if err := bizConf.Base().SaveCollabConfig(ctx, req.WorkflowLockTTLSeconds, req.CollabPollIntervalSeconds); err != nil {
+		invalidParamRequestResponse(c, err.Error())
+		return
+	}
+
+	c.JSON(consts.StatusOK, map[string]any{
+		"code": 0,
+		"msg":  "success",
+		"data": map[string]any{
+			"workflow_lock_ttl_seconds":    req.WorkflowLockTTLSeconds,
+			"collab_poll_interval_seconds": req.CollabPollIntervalSeconds,
+		},
+	})
+}

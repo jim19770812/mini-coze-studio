@@ -52,6 +52,7 @@ import (
 	"github.com/coze-dev/coze-studio/backend/domain/workflow/entity"
 	"github.com/coze-dev/coze-studio/backend/domain/workflow/entity/vo"
 	"github.com/coze-dev/coze-studio/backend/domain/workflow/plugin"
+	"github.com/coze-dev/coze-studio/backend/infra/cache"
 	"github.com/coze-dev/coze-studio/backend/infra/idgen"
 	"github.com/coze-dev/coze-studio/backend/infra/imagex"
 	"github.com/coze-dev/coze-studio/backend/infra/storage"
@@ -75,6 +76,7 @@ type ApplicationService struct {
 	TosClient   storage.Storage
 	IDGenerator idgen.IDGenerator
 	DB          *gorm.DB
+	Cache       cache.Cmdable
 }
 
 var (
@@ -310,11 +312,19 @@ func (w *ApplicationService) SaveWorkflow(ctx context.Context, req *workflow.Sav
 		}
 	}()
 
-	if err := checkUserSpace(ctx, ctxutil.MustGetUIDFromCtx(ctx), mustParseInt64(req.GetSpaceID())); err != nil {
+	uid := ctxutil.MustGetUIDFromCtx(ctx)
+	if err := checkUserSpace(ctx, uid, mustParseInt64(req.GetSpaceID())); err != nil {
+		return nil, err
+	}
+	wfID := mustParseInt64(req.WorkflowID)
+	if err := w.checkWorkflowAppMember(ctx, uid, wfID); err != nil {
+		return nil, err
+	}
+	if err := w.checkWorkflowNotLockedByOther(ctx, uid, wfID); err != nil {
 		return nil, err
 	}
 
-	if err := GetWorkflowDomainSVC().Save(ctx, mustParseInt64(req.WorkflowID), req.GetSchema()); err != nil {
+	if err := GetWorkflowDomainSVC().Save(ctx, wfID, req.GetSchema()); err != nil {
 		return nil, err
 	}
 
@@ -336,7 +346,8 @@ func (w *ApplicationService) UpdateWorkflowMeta(ctx context.Context, req *workfl
 		}
 	}()
 
-	if err := checkUserSpace(ctx, ctxutil.MustGetUIDFromCtx(ctx), mustParseInt64(req.GetSpaceID())); err != nil {
+	uid := ctxutil.MustGetUIDFromCtx(ctx)
+	if err := checkUserSpace(ctx, uid, mustParseInt64(req.GetSpaceID())); err != nil {
 		return nil, err
 	}
 
@@ -345,6 +356,9 @@ func (w *ApplicationService) UpdateWorkflowMeta(ctx context.Context, req *workfl
 	}
 
 	workflowID := mustParseInt64(req.GetWorkflowID())
+	if err := w.checkWorkflowAppMember(ctx, uid, workflowID); err != nil {
+		return nil, err
+	}
 
 	err = GetWorkflowDomainSVC().UpdateMeta(ctx, mustParseInt64(req.GetWorkflowID()), &vo.MetaUpdate{
 		Name:         req.Name,
@@ -408,7 +422,8 @@ func (w *ApplicationService) deleteWorkflowResource(ctx context.Context, policy 
 
 func (w *ApplicationService) BatchDeleteWorkflow(ctx context.Context, req *workflow.BatchDeleteWorkflowRequest) (
 	_ *workflow.BatchDeleteWorkflowResponse, err error) {
-	if err := checkUserSpace(ctx, ctxutil.MustGetUIDFromCtx(ctx), mustParseInt64(req.GetSpaceID())); err != nil {
+	uid := ctxutil.MustGetUIDFromCtx(ctx)
+	if err := checkUserSpace(ctx, uid, mustParseInt64(req.GetSpaceID())); err != nil {
 		return nil, err
 	}
 
@@ -417,6 +432,14 @@ func (w *ApplicationService) BatchDeleteWorkflow(ctx context.Context, req *workf
 	})
 	if err != nil {
 		return nil, err
+	}
+	for _, wfID := range ids {
+		if err := w.checkWorkflowAppMember(ctx, uid, wfID); err != nil {
+			return nil, err
+		}
+		if err := w.checkWorkflowNotLockedByOther(ctx, uid, wfID); err != nil {
+			return nil, err
+		}
 	}
 
 	err = w.deleteWorkflowResource(ctx, &vo.DeletePolicy{
@@ -447,7 +470,11 @@ func (w *ApplicationService) GetCanvasInfo(ctx context.Context, req *workflow.Ge
 	}()
 
 	if req.GetSpaceID() != strconv.FormatInt(consts.TemplateSpaceID, 10) {
-		if err := checkUserSpace(ctx, ctxutil.MustGetUIDFromCtx(ctx), mustParseInt64(req.GetSpaceID())); err != nil {
+		uid := ctxutil.MustGetUIDFromCtx(ctx)
+		if err := checkUserSpace(ctx, uid, mustParseInt64(req.GetSpaceID())); err != nil {
+			return nil, err
+		}
+		if err := w.checkWorkflowAppMember(ctx, uid, mustParseInt64(req.GetWorkflowID())); err != nil {
 			return nil, err
 		}
 	}
@@ -1907,7 +1934,11 @@ func (w *ApplicationService) GetWorkflowReferences(ctx context.Context, req *wor
 	}()
 
 	if req.GetSpaceID() != strconv.FormatInt(consts.TemplateSpaceID, 10) {
-		if err := checkUserSpace(ctx, ctxutil.MustGetUIDFromCtx(ctx), mustParseInt64(req.GetSpaceID())); err != nil {
+		uid := ctxutil.MustGetUIDFromCtx(ctx)
+		if err := checkUserSpace(ctx, uid, mustParseInt64(req.GetSpaceID())); err != nil {
+			return nil, err
+		}
+		if err := w.checkWorkflowAppMember(ctx, uid, mustParseInt64(req.GetWorkflowID())); err != nil {
 			return nil, err
 		}
 	}

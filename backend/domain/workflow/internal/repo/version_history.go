@@ -33,6 +33,7 @@ type PublishedVersionSummary struct {
 	VersionDescription string `json:"version_description"`
 	CreatorID          int64  `json:"creator_id,string"`
 	CreatorName        string `json:"creator_name"`
+	CreatorIsAdmin     bool   `json:"creator_is_admin"`
 	CreatedAt          int64  `json:"created_at"`
 	CommitID           string `json:"commit_id"`
 }

@@ -50,6 +50,11 @@ func Register(r *server.Hertz) {
 					_retention.POST("/save", append(_savebasicconfigurationMw(), coze.SaveExecutionRetention)...)
 				}
 				{
+					_collab := _config.Group("/collab", _basicMw()...)
+					_collab.GET("/get", append(_getbasicconfigurationMw(), coze.GetCollabConfig)...)
+					_collab.POST("/save", append(_savebasicconfigurationMw(), coze.SaveCollabConfig)...)
+				}
+				{
 					_model := _config.Group("/model", _modelMw()...)
 					_model.POST("/create", append(_createmodelMw(), coze.CreateModel)...)
 					_model.POST("/delete", append(_deletemodelMw(), coze.DeleteModel)...)
@@ -92,6 +97,18 @@ func Register(r *server.Hertz) {
 					_connector := _publish.Group("/connector", _connectorMw()...)
 					_connector.POST("/list", append(_publishconnectorlistMw(), coze.PublishConnectorList)...)
 				}
+			}
+		}
+		{
+			_app_api := _api.Group("/app_api", _intelligence_apiMw()...)
+			{
+				_app_api.GET("/members", coze.GetAppMembers)
+				_app_api.GET("/candidate_users", coze.GetCandidateUsers)
+				_app_api.POST("/members/add", coze.AddAppMembers)
+				_app_api.POST("/members/remove", coze.RemoveAppMember)
+				_app_api.GET("/collab/poll", coze.PollAppCollaboration)
+				_app_api.POST("/workflow_lock/acquire", coze.AcquireWorkflowLock)
+				_app_api.POST("/workflow_lock/release", coze.ReleaseWorkflowLock)
 			}
 		}
 		{

@@ -103,6 +103,7 @@ func InitService(_ context.Context, components *ServiceComponents) (*Application
 	SVC.TosClient = components.Tos
 	SVC.IDGenerator = components.IDGen
 	SVC.DB = components.DB
+	SVC.Cache = components.Cache
 
 	err = SVC.InitNodeIconURLCache(context.Background())
 	if err != nil {

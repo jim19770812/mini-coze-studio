@@ -18,11 +18,13 @@ import { useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 
 import { useShallow } from 'zustand/react/shallow';
+import { useAppCollabStore } from '@coze-workflow/base';
 import {
   getResourceByPathname,
   type ResourceType,
   ResourceTypeEnum,
   useIDENavigate,
+  useProjectId,
 } from '@coze-project-ide/framework';
 
 import { usePrimarySidebarStore } from '@/stores';
@@ -37,7 +39,8 @@ export const useResourceOpen = () => {
   );
   const location = useLocation();
   const navigate = useIDENavigate();
-  const handleOpenResource = (
+  const projectId = useProjectId();
+  const handleOpenResource = async (
     resourceId: string | number,
     resource: ResourceType,
   ) => {
@@ -47,6 +50,35 @@ export const useResourceOpen = () => {
     if (resource.type === BizResourceTypeEnum.Variable) {
       navigate(`/${resource.type}`);
       return;
+    }
+    if (resource.type === BizResourceTypeEnum.Workflow && projectId) {
+      const wfId = String(resourceId);
+      try {
+        const resp = await fetch('/api/app_api/workflow_lock/acquire', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            app_id: projectId,
+            workflow_id: wfId,
+          }),
+        });
+        if (resp.ok) {
+          const result = await resp.json();
+          if (result?.code === 0 && result?.data) {
+            const store = useAppCollabStore.getState();
+            if (result.data.locked_by_other && result.data.lock) {
+              store.setWorkflowLock(wfId, result.data.lock);
+              store.setSelfLocked(wfId, false);
+            } else if (result.data.locked_by_self && result.data.lock) {
+              store.setWorkflowLock(wfId, result.data.lock);
+              store.setSelfLocked(wfId, true);
+            }
+          }
+        }
+      } catch {
+        // Proceed to open workflow; WorkflowLockBanner will verify again
+      }
     }
     navigate(`/${resource.type}/${resourceId}`);
   };

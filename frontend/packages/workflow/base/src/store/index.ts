@@ -15,3 +15,8 @@
  */
 
 export { useWorkflowStore } from './workflow';
+export {
+  useAppCollabStore,
+  type AppCollabMember,
+  type WorkflowLockInfo,
+} from './app-collab';

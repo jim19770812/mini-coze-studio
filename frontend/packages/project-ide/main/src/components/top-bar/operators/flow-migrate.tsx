@@ -32,10 +32,13 @@ interface WorkflowListItem {
   desc?: string;
 }
 
-export const FlowMigrateButtons: React.FC<{
+export const useFlowMigrate = ({
+  spaceId,
+  projectId,
+}: {
   spaceId: string;
   projectId: string;
-}> = ({ spaceId, projectId }) => {
+}) => {
   const refetchResource = usePrimarySidebarStore(state => state.refetch);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -291,7 +294,7 @@ export const FlowMigrateButtons: React.FC<{
   const allSelected =
     flows.length > 0 && selectedIds.length === flows.length;
 
-  return (
+  const flowMigrateModals = (
     <>
       <input
         ref={fileInputRef}
@@ -300,21 +303,6 @@ export const FlowMigrateButtons: React.FC<{
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
-      <Button
-        color="primary"
-        onClick={openExportModal}
-        data-testid="project.ide.export-flows-button"
-      >
-        导出流程
-      </Button>
-      <Button
-        color="primary"
-        loading={importing}
-        onClick={handleOpenImportPicker}
-        data-testid="project.ide.import-flows-button"
-      >
-        导入流程
-      </Button>
       <Modal
         title="导出流程"
         visible={exportModalOpen}
@@ -376,4 +364,11 @@ export const FlowMigrateButtons: React.FC<{
       </Modal>
     </>
   );
+
+  return {
+    openExportModal,
+    handleOpenImportPicker,
+    importing,
+    flowMigrateModals,
+  };
 };

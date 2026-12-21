@@ -53,7 +53,9 @@ import (
 	searchEntity "github.com/coze-dev/coze-studio/backend/domain/search/entity"
 	search "github.com/coze-dev/coze-studio/backend/domain/search/service"
 	user "github.com/coze-dev/coze-studio/backend/domain/user/service"
+	"github.com/coze-dev/coze-studio/backend/infra/cache"
 	"github.com/coze-dev/coze-studio/backend/infra/storage"
+	"gorm.io/gorm"
 	"github.com/coze-dev/coze-studio/backend/pkg/errorx"
 	"github.com/coze-dev/coze-studio/backend/pkg/lang/conv"
 	"github.com/coze-dev/coze-studio/backend/pkg/lang/ptr"
@@ -70,6 +72,8 @@ var APPApplicationSVC = &APPApplicationService{}
 type APPApplicationService struct {
 	DomainSVC service.AppService
 	appRepo   repository.AppRepository
+	db        *gorm.DB
+	cacheCli  cache.Cmdable
 
 	oss             storage.Storage
 	projectEventBus search.ProjectEventBus
@@ -95,6 +99,10 @@ func (a *APPApplicationService) DraftProjectCreate(ctx context.Context, req *pro
 	})
 	if err != nil {
 		return nil, errorx.Wrapf(err, "CreateDraftAPP failed, spaceID=%d", req.SpaceID)
+	}
+
+	if err := a.ensureAppMember(ctx, appID, *userID, 1); err != nil {
+		logs.CtxErrorf(ctx, "[DraftProjectCreate] ensureAppMember failed, appID=%d, userID=%d, err=%v", appID, *userID, err)
 	}
 
 	err = a.projectEventBus.PublishProject(ctx, &searchEntity.ProjectDomainEvent{
@@ -152,15 +160,20 @@ func (a *APPApplicationService) GetDraftIntelligenceInfo(ctx context.Context, re
 }
 
 func (a *APPApplicationService) DraftProjectDelete(ctx context.Context, req *projectAPI.DraftProjectDeleteRequest) (resp *projectAPI.DraftProjectDeleteResponse, err error) {
-	_, err = a.ValidateDraftAPPAccess(ctx, req.ProjectID)
+	draftAPP, err := a.ValidateDraftAPPAccess(ctx, req.ProjectID)
 	if err != nil {
 		return nil, errorx.Wrapf(err, "ValidateDraftAPPAccess failed, id=%d", req.ProjectID)
+	}
+	uid := ctxutil.GetUIDFromCtx(ctx)
+	if uid == nil || !a.isAppAdmin(ctx, draftAPP, *uid) {
+		return nil, errorx.New(errno.ErrAppPermissionCode, errorx.KV(errno.APPMsgKey, "only application admin can delete the application"))
 	}
 
 	err = a.DomainSVC.DeleteDraftAPP(ctx, req.ProjectID)
 	if err != nil {
 		return nil, errorx.Wrapf(err, "DeleteDraftAPP failed, id=%d", req.ProjectID)
 	}
+	a.deleteAppMembers(ctx, req.ProjectID)
 
 	err = a.projectEventBus.PublishProject(ctx, &searchEntity.ProjectDomainEvent{
 		OpType: searchEntity.Deleted,
@@ -392,8 +405,20 @@ func checkUserSpace(ctx context.Context, uid int64, spaceID int64) error {
 
 func (a *APPApplicationService) ReportUserBehavior(ctx context.Context, req *playground.ReportUserBehaviorRequest) (resp *playground.ReportUserBehaviorResponse, err error) {
 	uid := ctxutil.MustGetUIDFromCtx(ctx)
+	spaceID := req.GetSpaceID()
 
-	err = checkUserSpace(ctx, uid, req.GetSpaceID())
+	if a.db != nil && uid > 0 && spaceID > 0 {
+		var cnt int64
+		if dbErr := a.db.WithContext(ctx).Table("space_user").
+			Where("space_id = ? AND user_id = ?", spaceID, uid).
+			Count(&cnt).Error; dbErr == nil && cnt > 0 {
+			err = nil
+		} else {
+			err = checkUserSpace(ctx, uid, spaceID)
+		}
+	} else {
+		err = checkUserSpace(ctx, uid, spaceID)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -1073,6 +1098,9 @@ func (a *APPApplicationService) duplicateDraftAPP(ctx context.Context, userID in
 	if err != nil {
 		return 0, errorx.Wrapf(err, "CreateDraftAPP failed, spaceID=%d", req.ToSpaceID)
 	}
+	if err := a.ensureAppMember(ctx, newAppID, userID, 1); err != nil {
+		logs.CtxErrorf(ctx, "[duplicateDraftAPP] ensureAppMember failed, appID=%d, userID=%d, err=%v", newAppID, userID, err)
+	}
 
 	err = a.duplicateDraftAPPResources(ctx, userID, newAppID, req)
 	if err != nil {
@@ -1233,8 +1261,8 @@ func (a *APPApplicationService) ValidateDraftAPPAccess(ctx context.Context, appI
 		return nil, errorx.Wrapf(err, "GetDraftAPP failed, appID=%d", appID)
 	}
 
-	if app.OwnerID != *uid {
-		return nil, errorx.New(errno.ErrAppPermissionCode, errorx.KV(errno.APPMsgKey, "you are not the application owner"))
+	if !a.isAppMember(ctx, app, *uid) {
+		return nil, errorx.New(errno.ErrAppPermissionCode, errorx.KV(errno.APPMsgKey, "you are not a member of this application"))
 	}
 
 	return app, nil

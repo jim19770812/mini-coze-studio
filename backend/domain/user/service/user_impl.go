@@ -289,27 +289,11 @@ func (u *userImpl) Create(ctx context.Context, req *CreateUserRequest) (user *us
 
 	spaceID := req.SpaceID
 	if spaceID <= 0 {
-		var sid int64
-		sid, err = u.IDGen.GenID(ctx)
+		sharedSpace, err := u.SpaceRepo.GetOrCreateSharedSpace(ctx, u.IDGen, userID)
 		if err != nil {
-			return nil, fmt.Errorf("gen space_id failed: %w", err)
+			return nil, fmt.Errorf("get or create shared workspace failed: %w", err)
 		}
-
-		err = u.SpaceRepo.CreateSpace(ctx, &model.Space{
-			ID:          sid,
-			Name:        "Personal Space",
-			Description: "This is your personal space",
-			IconURI:     uploadEntity.EnterpriseIconURI,
-			OwnerID:     userID,
-			CreatorID:   userID,
-			CreatedAt:   now,
-			UpdatedAt:   now,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("create personal space failed: %w", err)
-		}
-
-		spaceID = sid
+		spaceID = sharedSpace.ID
 	}
 
 	newUser := &model.User{

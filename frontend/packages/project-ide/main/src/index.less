@@ -46,9 +46,8 @@ body {
   }
 
   .lm-BoxPanel #flowide-primary-sidebar {
-    width: 268px !important;
-    min-width: 268px!important;
-    max-width: 500px!important;
+    min-width: var(--project-ide-primary-sidebar-width, 268px) !important;
+    max-width: var(--project-ide-primary-sidebar-width, 268px) !important;
 
     background: var(--coz-bg-primary) !important;
     border: none !important;

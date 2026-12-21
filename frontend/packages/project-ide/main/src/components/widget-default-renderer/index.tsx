@@ -22,16 +22,14 @@ import {
   CommandRegistry,
   Command,
 } from '@coze-project-ide/framework';
+import { useWorkflowResource } from '@coze-project-ide/biz-workflow';
+import { BizResourceTypeEnum } from '@coze-project-ide/biz-components';
 import { I18n } from '@coze-arch/i18n';
-import { IconCozDocument } from '@coze-arch/coze-design/icons';
+import { IconCozPlus } from '@coze-arch/coze-design/icons';
 import { Image, Button } from '@coze-arch/coze-design';
 
 import EnWorkflowFrame from '@/assets/en-workflow-frame.png';
-import EnUIBuilderFrame from '@/assets/en-ui-builder-frame.png';
-import EnKnowledgeFrame from '@/assets/en-knowledge-frame.png';
 import CnWorkflowFrame from '@/assets/cn-workflow-frame.png';
-import CnUIBuilderFrame from '@/assets/cn-ui-builder-frame.png';
-import CnKnowledgeFrame from '@/assets/cn-knowledge-frame.png';
 
 import { FullScreenButton } from '../toolbar/full-screen-button';
 import { SidebarExpand } from '../sidebar-expand';
@@ -60,18 +58,15 @@ export const WidgetDefaultRenderer = () => {
       keybinding: shortcutsService.getShortcutByCommandId(shortcut.commandId),
     }));
 
-  const handleWorkflowDoc = useCallback(() => {
-    window.open('/docs/guides/build_project_in_projectide');
-  }, []);
-  const handleUIBuilderDoc = useCallback(() => {
-    window.open('/docs/guides/build_ui_interface');
-  }, []);
-  const handleDatabaseDoc = useCallback(() => {
-    window.open('/docs/guides/add_resources_to_project');
-  }, []);
+  const { onCustomCreate, modals: workflowModals } = useWorkflowResource();
+
+  const handleCreateWorkflow = useCallback(() => {
+    onCustomCreate?.(BizResourceTypeEnum.Workflow);
+  }, [onCustomCreate]);
 
   return (
     <div className={styles['default-container']}>
+      {workflowModals}
       <div className={styles['icon-expand']}>
         <SidebarExpand />
       </div>
@@ -83,72 +78,31 @@ export const WidgetDefaultRenderer = () => {
         {I18n.t('project_ide_welcome_describe')}
       </div>
       <div className={styles.gallery}>
-        <div className={styles['gallery-block']}>
+        <div
+          className={styles['gallery-block']}
+          onClick={handleCreateWorkflow}
+        >
           <Image
             preview={false}
             src={IS_OVERSEA ? EnWorkflowFrame : CnWorkflowFrame}
             width={320}
             height={160}
           />
-          <div className={styles['gallery-title']}>
-            {I18n.t('project_ide_welcome_workflow_title')}
-          </div>
+          <div className={styles['gallery-title']}>创建新流程</div>
           <div className={styles['gallery-description']}>
-            {I18n.t('project_ide_welcome_workflow_describe')}
+            新建一个工作流并开始编排节点与逻辑
           </div>
           <Button
             className={styles['doc-search']}
-            icon={<IconCozDocument />}
+            style={{ visibility: 'visible' }}
+            icon={<IconCozPlus />}
             color="primary"
-            onClick={handleWorkflowDoc}
+            onClick={e => {
+              e.stopPropagation();
+              handleCreateWorkflow();
+            }}
           >
-            {I18n.t('project_ide_view_document')}
-          </Button>
-        </div>
-        {IS_OVERSEA || IS_OPEN_SOURCE ? null : (
-          <div className={styles['gallery-block']}>
-            <Image
-              preview={false}
-              src={IS_OVERSEA ? EnUIBuilderFrame : CnUIBuilderFrame}
-              width={320}
-              height={160}
-            />
-            <div className={styles['gallery-title']}>
-              {I18n.t('project_ide_welcome_ui_builder_title')}
-            </div>
-            <div className={styles['gallery-description']}>
-              {I18n.t('project_ide_welcome_ui_builder_describe')}
-            </div>
-            <Button
-              className={styles['doc-search']}
-              icon={<IconCozDocument />}
-              color="primary"
-              onClick={handleUIBuilderDoc}
-            >
-              {I18n.t('project_ide_view_document')}
-            </Button>
-          </div>
-        )}
-        <div className={styles['gallery-block']}>
-          <Image
-            preview={false}
-            src={IS_OVERSEA ? EnKnowledgeFrame : CnKnowledgeFrame}
-            width={320}
-            height={160}
-          />
-          <div className={styles['gallery-title']}>
-            {I18n.t('project_ide_welcome_db_title')}
-          </div>
-          <div className={styles['gallery-description']}>
-            {I18n.t('project_ide_welcome_db_describ')}
-          </div>
-          <Button
-            className={styles['doc-search']}
-            icon={<IconCozDocument />}
-            color="primary"
-            onClick={handleDatabaseDoc}
-          >
-            {I18n.t('project_ide_view_document')}
+            创建新流程
           </Button>
         </div>
       </div>

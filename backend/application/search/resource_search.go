@@ -250,7 +250,34 @@ func (s *SearchApplicationService) packResource(ctx context.Context, doc *entity
 	return ri, nil
 }
 
+func (s *SearchApplicationService) isAppMember(ctx context.Context, appID, userID int64) bool {
+	if s == nil || s.DB == nil || appID <= 0 || userID <= 0 {
+		return false
+	}
+	var ownerID int64
+	_ = s.DB.WithContext(ctx).Table("app_draft").
+		Select("owner_id").
+		Where("id = ? AND deleted_at IS NULL", appID).
+		Scan(&ownerID).Error
+	if ownerID == userID {
+		return true
+	}
+	var cnt int64
+	_ = s.DB.WithContext(ctx).Table("app_user").
+		Where("app_id = ? AND user_id = ?", appID, userID).
+		Count(&cnt).Error
+	return cnt > 0
+}
+
 func (s *SearchApplicationService) ProjectResourceList(ctx context.Context, req *resource.ProjectResourceListRequest) (resp *resource.ProjectResourceListResponse, err error) {
+	uid := ctxutil.GetUIDFromCtx(ctx)
+	if uid == nil {
+		return nil, errorx.New(errno.ErrSearchPermissionCode, errorx.KV("msg", "session is required"))
+	}
+	if req.GetProjectID() > 0 && !s.isAppMember(ctx, req.GetProjectID(), *uid) {
+		return nil, errorx.New(errno.ErrSearchPermissionCode, errorx.KV("msg", "您不是该应用的协作用户，无权限查看"))
+	}
+
 	resources, err := s.getAPPAllResources(ctx, req.GetProjectID())
 	if err != nil {
 		return nil, err
@@ -317,7 +344,9 @@ func (s *SearchApplicationService) packAPPResources(ctx context.Context, resourc
 		v := resources[idx]
 
 		if v.OwnerID != nil && *v.OwnerID != *uid {
-			return nil, errorx.New(errno.ErrSearchPermissionCode, errorx.KV("msg", "user can't search resources created by others"))
+			if v.APPID == nil || *v.APPID <= 0 || !s.isAppMember(ctx, *v.APPID, *uid) {
+				return nil, errorx.New(errno.ErrSearchPermissionCode, errorx.KV("msg", "user can't search resources created by others"))
+			}
 		}
 
 		tasks.Go(func() error {

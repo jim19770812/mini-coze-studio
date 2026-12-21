@@ -7,5 +7,6 @@ func init() {
 		&AppConnectorReleaseRef{},
 		&AppDraft{},
 		&AppReleaseRecord{},
+		&AppUser{},
 	)
 }

@@ -139,6 +139,50 @@ type appPacker struct {
 	projectBase
 }
 
+func (a *appPacker) GetPermissionInfo() *intelligence.IntelligencePermissionInfo {
+	if a.SVC == nil || a.SVC.DB == nil {
+		return a.projectBase.GetPermissionInfo()
+	}
+
+	var ownerID int64
+	_ = a.SVC.DB.Table("app_draft").
+		Select("owner_id").
+		Where("id = ? AND deleted_at IS NULL", a.projectID).
+		Scan(&ownerID).Error
+
+	var memberCount int64
+	_ = a.SVC.DB.Table("app_user").
+		Where("app_id = ?", a.projectID).
+		Count(&memberCount).Error
+
+	if ownerID == a.uid {
+		return &intelligence.IntelligencePermissionInfo{
+			InCollaboration: memberCount > 1,
+			CanDelete:       true,
+			CanView:         true,
+		}
+	}
+
+	var roleType int32
+	err := a.SVC.DB.Table("app_user").
+		Select("role_type").
+		Where("app_id = ? AND user_id = ?", a.projectID, a.uid).
+		Take(&roleType).Error
+	if err == nil {
+		return &intelligence.IntelligencePermissionInfo{
+			InCollaboration: true,
+			CanDelete:       roleType == 1,
+			CanView:         true,
+		}
+	}
+
+	return &intelligence.IntelligencePermissionInfo{
+		InCollaboration: false,
+		CanDelete:       false,
+		CanView:         false,
+	}
+}
+
 func (a *appPacker) GetProjectInfo(ctx context.Context) (*projectInfo, error) {
 	app, err := a.SVC.APPDomainSVC.GetDraftAPP(ctx, a.projectID)
 	if err != nil {

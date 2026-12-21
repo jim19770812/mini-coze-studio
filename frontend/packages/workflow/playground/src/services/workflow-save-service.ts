@@ -444,7 +444,8 @@ export class WorkflowSaveService {
       if (
         this.globalState.readonly ||
         this.globalState.loading ||
-        this.globalState.isVersionPreview
+        this.globalState.isVersionPreview ||
+        this.globalState.isLockedReadOnly
       ) {
         return;
       }
@@ -544,7 +545,11 @@ export class WorkflowSaveService {
     type,
     entity,
   }: WorkflowContentChangeEvent) => {
-    if (this.globalState.isVersionPreview || this.globalState.readonly) {
+    if (
+      this.globalState.isVersionPreview ||
+      this.globalState.readonly ||
+      this.globalState.isLockedReadOnly
+    ) {
       return;
     }
     const { getProjectApi } = this.globalState;

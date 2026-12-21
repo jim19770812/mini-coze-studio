@@ -39,12 +39,14 @@ const (
 type BaseConfig struct {
 	base      *kvstore.KVStore[config.BasicConfiguration]
 	retention *kvstore.KVStore[ExecutionRetentionConfig]
+	collab    *kvstore.KVStore[CollabConfig]
 }
 
 func NewBaseConfig(db *gorm.DB) *BaseConfig {
 	return &BaseConfig{
 		base:      kvstore.New[config.BasicConfiguration](db),
 		retention: kvstore.New[ExecutionRetentionConfig](db),
+		collab:    kvstore.New[CollabConfig](db),
 	}
 }
 

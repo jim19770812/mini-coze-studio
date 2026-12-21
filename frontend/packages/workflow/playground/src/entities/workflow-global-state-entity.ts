@@ -191,6 +191,15 @@ export interface WorkflowGlobalState {
   previewVersionInfo?: PublishedVersionPreviewInfo | null;
   /** Whether the published version history drawer is open */
   versionHistoryDrawerVisible?: boolean;
+  /** Whether workflow is locked by another user (read-only edit/run/save-as, no save) */
+  isLockedReadOnly?: boolean;
+  /** Lock holder metadata when locked by another user */
+  lockHolder?: {
+    userId: string;
+    userName: string;
+    email: string;
+    isAdmin: boolean;
+  } | null;
 }
 
 /**
@@ -224,6 +233,8 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
       isVersionPreview: false,
       previewVersionInfo: null,
       versionHistoryDrawerVisible: false,
+      isLockedReadOnly: false,
+      lockHolder: null,
     };
   }
 
@@ -252,7 +263,9 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
       this.projectId && this.config.playgroundProps.projectCommitVersion,
     );
     const isUserType = workflowInfo?.type === WorkFlowType.User;
-    const hasSingleEditPermission = !isVcsMode && workflowInfo.creator?.self;
+    const isProjectMemberEditable = Boolean(this.projectId) && !isProjectPreview;
+    const hasSingleEditPermission =
+      !isVcsMode && (workflowInfo.creator?.self || isProjectMemberEditable);
     const hasVcsEditPermission = isVcsMode && workflowInfo.vcsData?.can_edit;
     const preview =
       isReadOnly ||
@@ -623,6 +636,14 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
     return Boolean(this.config.versionHistoryDrawerVisible);
   }
 
+  get isLockedReadOnly(): boolean {
+    return Boolean(this.config.isLockedReadOnly);
+  }
+
+  get lockHolder() {
+    return this.config.lockHolder ?? null;
+  }
+
   get isFromExplore(): boolean {
     return this.config.playgroundProps.from === 'explore';
   }
@@ -780,7 +801,7 @@ export class WorkflowGlobalStateEntity extends ConfigEntity<WorkflowGlobalState>
     }
 
     // When the author does not turn on the collaboration mode, it is equivalent to a single person and can access history
-    if (!this.isCollaboratorMode && this.info.creator?.self) {
+    if (!this.isCollaboratorMode && (this.info.creator?.self || this.isInIDE)) {
       return true;
     }
 

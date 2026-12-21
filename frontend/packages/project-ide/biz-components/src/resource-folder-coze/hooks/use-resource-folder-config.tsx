@@ -18,6 +18,8 @@
 import React, { useCallback, useMemo } from 'react';
 
 import classNames from 'classnames';
+import { useAppCollabStore } from '@coze-workflow/base';
+import { userStoreService } from '@coze-studio/user-store';
 import { I18n, type I18nKeysNoOptionsType } from '@coze-arch/i18n';
 import { IconCozWarningCircleFill } from '@coze-arch/coze-design/icons';
 import { Loading, Tooltip } from '@coze-arch/coze-design';
@@ -83,6 +85,41 @@ export type UseResourceFolderConfigProps = {
    */
   hideMoreBtn?: boolean;
 } & Pick<ResourceFolderProps, 'validateConfig'>;
+const WorkflowRowText: React.FC<{
+  resource: CommonRenderProps['resource'];
+  isSelected?: boolean;
+}> = ({ resource, isSelected }) => {
+  const userInfo = userStoreService.useUserInfo();
+  const currentUserId = userInfo?.user_id_str || '';
+  const lock = useAppCollabStore(state =>
+    resource.type === BizResourceTypeEnum.Workflow
+      ? state.workflowLocks[resource.id]
+      : undefined,
+  );
+  const isLockedByOther = Boolean(
+    lock && lock.user_id && lock.user_id !== currentUserId,
+  );
+  const lockLabel = lock?.user_name || lock?.email || '';
+  return (
+    <span
+      className={classNames(
+        'text-[14px] flex items-center gap-[6px] min-w-0',
+        isSelected ? 'font-medium' : '',
+      )}
+    >
+      <span className="truncate">{resource.name}</span>
+      {isLockedByOther ? (
+        <span
+          className="text-[12px] leading-[16px] text-[#FF7D00] shrink-0 inline-flex items-center"
+          title={`正在被 ${lock?.email || lockLabel}${lock?.is_admin ? '(管理员)' : ''} 锁定`}
+        >
+          <span aria-hidden="true">🔒</span>
+        </span>
+      ) : null}
+    </span>
+  );
+};
+
 // eslint-disable-next-line @coze-arch/max-line-per-function
 export const useResourceFolderConfig = ({
   groupType,
@@ -93,13 +130,13 @@ export const useResourceFolderConfig = ({
   validateConfig,
   hideMoreBtn,
 }: UseResourceFolderConfigProps): Partial<ResourceFolderProps> => {
+  const userInfo = userStoreService.useUserInfo();
+  const currentUserId = userInfo?.user_id_str || '';
+  const workflowLocks = useAppCollabStore(state => state.workflowLocks);
+
   const textRender = useCallback(
     ({ resource, isSelected }: CommonRenderProps) => (
-      <span
-        className={classNames('text-[14px]', isSelected ? 'font-medium' : '')}
-      >
-        {resource.name}
-      </span>
+      <WorkflowRowText resource={resource} isSelected={isSelected} />
     ),
     [],
   );
@@ -158,10 +195,21 @@ export const useResourceFolderConfig = ({
           if (!menuType) {
             return null;
           }
+          const lock =
+            resource.type === BizResourceTypeEnum.Workflow
+              ? workflowLocks[resource.id]
+              : undefined;
+          const isLockedByOther = Boolean(
+            lock && lock.user_id && lock.user_id !== currentUserId,
+          );
+          const lockedDeleteDisabled =
+            menuType === BizResourceContextMenuBtnType.Delete && isLockedByOther;
           return {
             id: menuType,
-            disabled: !enable,
-            tooltip: I18n.t((hint || '') as I18nKeysNoOptionsType, {}, hint),
+            disabled: !enable || lockedDeleteDisabled,
+            tooltip: lockedDeleteDisabled
+              ? '流程正在被其他用户锁定，无法删除'
+              : I18n.t((hint || '') as I18nKeysNoOptionsType, {}, hint),
             label: getContextMenuLabel(menuType, resource),
             execute: isDynamicAction(menuType)
               ? () => onAction?.(menuType, resource)
@@ -210,6 +258,8 @@ export const useResourceFolderConfig = ({
       onCreateSubTypeResource,
       FLAGS,
       hideMoreBtn,
+      workflowLocks,
+      currentUserId,
     ],
   );
 

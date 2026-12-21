@@ -334,8 +334,13 @@ export const PublishedVersionDrawer: React.FC = () => {
                       </div>
 
                       {item.creator_name ? (
-                        <div className="mt-1 text-[12px] text-[#1D1C2380]">
-                          发布人：{item.creator_name}
+                        <div className="mt-1 text-[12px] text-[#1D1C2380] flex items-center gap-1.5">
+                          <span>发布人：{item.creator_name}</span>
+                          {item.creator_is_admin ? (
+                            <Tag color="orange" size="mini">
+                              管理员
+                            </Tag>
+                          ) : null}
                         </div>
                       ) : null}
 
@@ -369,13 +374,22 @@ export const PublishedVersionDrawer: React.FC = () => {
                             预览
                           </Button>
                         )}
-                        <Button
-                          size="small"
-                          color="primary"
-                          onClick={() => confirmRevertVersion(target)}
+                        <Tooltip
+                          content={
+                            globalState.isLockedReadOnly
+                              ? '当前流程被其他用户锁定（只读模式），无法恢复版本'
+                              : undefined
+                          }
                         >
-                          恢复到此版本
-                        </Button>
+                          <Button
+                            size="small"
+                            color="primary"
+                            disabled={globalState.isLockedReadOnly}
+                            onClick={() => confirmRevertVersion(target)}
+                          >
+                            恢复到此版本
+                          </Button>
+                        </Tooltip>
                         <Button
                           size="small"
                           color="secondary"

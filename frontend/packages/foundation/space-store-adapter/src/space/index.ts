@@ -182,8 +182,8 @@ export const useSpaceStore = create<SpaceStoreState & SpaceStoreAction>()(
 
         if (!res?.has_personal_space) {
           await get().createSpace({
-            name: 'Personal',
-            description: 'Personal Space',
+            name: '工作区',
+            description: '共享工作区',
             icon_uri: '',
             space_type: SpaceType.Personal,
           });

@@ -17,6 +17,7 @@
 import { useNavigate } from 'react-router-dom';
 import React, { type PropsWithChildren, useCallback, useState } from 'react';
 
+import { useAppCollabStore } from '@coze-workflow/base';
 import { PublishButton } from '@coze-studio/project-publish';
 import {
   useCopyProjectModal,
@@ -51,7 +52,8 @@ import {
 
 import { useProjectInfo } from '../../../hooks';
 import { MonetizeConfig } from './monetize';
-import { FlowMigrateButtons } from './flow-migrate';
+import { useFlowMigrate } from './flow-migrate';
+import { AppMembersButton } from './app-members';
 
 export const Operators = () => {
   const navigate = useNavigate();
@@ -62,6 +64,12 @@ export const Operators = () => {
   const activeWidgetContext = useActivateWidgetContext();
   const { send: sendMessageEvent } = useSendMessageEvent();
   const [moreMenuVisible, setMoreMenuVisible] = useState(false);
+  const {
+    openExportModal,
+    handleOpenImportPicker,
+    importing: importingFlows,
+    flowMigrateModals,
+  } = useFlowMigrate({ spaceId, projectId });
 
   const { modalContextHolder: modalDelete, deleteIntelligence } =
     useDeleteIntelligence({
@@ -103,11 +111,10 @@ export const Operators = () => {
     sendMessageEvent(activeUri, { name: 'openVersionHistory' });
   }, [activeWidgetContext, sendMessageEvent]);
 
-  const canDelete = useProjectAuth(
-    EProjectPermission.DELETE,
-    projectId,
-    spaceId,
-  );
+  const isAppAdmin = useAppCollabStore(state => state.isAdmin);
+  const canDelete =
+    useProjectAuth(EProjectPermission.DELETE, projectId, spaceId) &&
+    isAppAdmin;
 
   return version ? (
     <Tag prefixIcon={<IconCozEye />}>{I18n.t('app_ide_viewing_archive')}</Tag>
@@ -122,7 +129,8 @@ export const Operators = () => {
             {IS_OVERSEA ? <MonetizeConfig /> : null}
           </LeftContent>
           <Divider layout="vertical" className="first:hidden" />
-          <FlowMigrateButtons spaceId={spaceId} projectId={projectId} />
+          {flowMigrateModals}
+          <AppMembersButton projectId={projectId} />
           <PublishButton
             spaceId={spaceId}
             projectId={projectId}
@@ -177,6 +185,27 @@ export const Operators = () => {
                   onClick={handleOpenVersionHistory}
                 >
                   版本历史
+                </Menu.Item>
+                <Menu.Item
+                  className="min-w-[190px] h-[32px] rounded-[4px]"
+                  disabled={importingFlows}
+                  data-testid="project.ide.import-flows-button"
+                  onClick={() => {
+                    setMoreMenuVisible(false);
+                    handleOpenImportPicker();
+                  }}
+                >
+                  {importingFlows ? '导入流程中...' : '导入流程'}
+                </Menu.Item>
+                <Menu.Item
+                  className="min-w-[190px] h-[32px] rounded-[4px]"
+                  data-testid="project.ide.export-flows-button"
+                  onClick={() => {
+                    setMoreMenuVisible(false);
+                    openExportModal();
+                  }}
+                >
+                  导出流程
                 </Menu.Item>
               </Menu>
             }
