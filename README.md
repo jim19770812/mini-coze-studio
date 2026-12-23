@@ -1,8 +1,7 @@
 # mini-coze-studio
 
 ## Coze-Studio的问题
-
-1. 太臃肿，一大堆服务占用较多资源，实际在
+1. [Coze-Studio]:https://github.com/coze-dev/coze-studio 太臃肿，一大堆服务占用较多资源，实际在
 2. Coze-Studio的定位更像是个支持AI的低代码平台，但又做的不到位
 3. 实际要在企业项目中落地仍然要写很多插件来配合coze-studio来使用
 4. 组件执行超时时间太短，长时间执行的任务会超时
@@ -16,8 +15,7 @@
 
 3. Coze自带的大模型能力比较弱给砍掉了（数据库、知识库也是如此），需要你自己开发一个提供大模型执行能力的HTTP组件服务注册到mini-coze-studio里作为自定义组件使用
 
-   ![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-45-19.png)
-
+   ![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-45-19.png)
    
 
 ## 在Coze-Studio基础上做的修改
@@ -41,32 +39,32 @@
 ## 界面截图
 
 ### App页
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-15-51.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-15-51.png)
 
 ### App卡片
 
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-15-24.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-15-24.png)
 
 ### 多人协作功能
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-18-56.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-18-56.png)
 
 协作功能是全新增加功能，团队协作时非常有用
 
 ### 流程设计，流程导入和导出
 
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-19-49.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-19-49.png)
 
 流程导入导出在部署到生产环境时很有用
 
 ### 插件管理，导入导出
 
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-20-21.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 21-20-21.png)
 
 可以把你自研的HTTP组件服务注册为插件，注册后就可以在流程画布中添加你开发的插件了。同时提供了导入和导出功能，方便部署和迁移。
 
 ## 版本历史
 
-![](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 22-02-52.png)
+![Image](/data/work/opensources/coze-studio-0.5.1/images/img_2026-12-23 22-02-52.png)
 
 可以任意回退流程到某个已发布版本
 
