@@ -115,8 +115,8 @@
 | --- | --- | --- |
 | `mini-coze-mysql` | `mysql:8.4.5` | 业务数据持久化（可通过 `DB_TYPE` 切换 PostgreSQL / SQLite） |
 | `mini-coze-redis` | `redis:8.0.0-alpine` | 缓存与多人协作流程锁 |
-| `mini-coze-server` | `jim19770812/mini-coze-studio-server:latest` | Go 后端服务及代码组件沙箱（Deno / Python） |
-| `mini-coze-web` | `jim19770812/mini-coze-studio-web:latest` | Nginx 前端静态资源与 API 反向代理 |
+| `mini-coze-server` | `jim19770812/mini-coze-studio-server:<version>` | Go 后端服务及代码组件沙箱（Deno / Python），版本号读取自根目录 `.version`（当前为 `1.0`） |
+| `mini-coze-web` | `jim19770812/mini-coze-studio-web:<version>` | Nginx 前端静态资源与 API 反向代理，版本号读取自根目录 `.version`（当前为 `1.0`） |
 
 ### 2. 准备环境变量
 
@@ -136,12 +136,13 @@ cp docker/.env.example docker/.env
 
 ### 3. 构建 Docker 镜像
 
-在项目根目录分别构建后端和前端镜像。
+在项目根目录分别构建后端和前端镜像。镜像版本号统一维护在根目录的 `.version` 文件中（当前为 `1.0`），构建前先加载该文件。
 
 #### 3.1 构建后端镜像
 
 ```bash
-docker build -f backend/Dockerfile -t jim19770812/mini-coze-studio-server:latest .
+VERSION=$(tr -d '[:space:]' < .version)
+docker build --build-arg VERSION=${VERSION} -f backend/Dockerfile -t jim19770812/mini-coze-studio-server:${VERSION} .
 ```
 
 > 说明：`backend/Dockerfile` 默认使用阿里云镜像源（Alpine APK 与 `GOPROXY`），内含 Go 服务二进制文件以及代码组件所需的 Deno Pyodide 沙箱与 Python 虚拟环境。
@@ -151,12 +152,15 @@ docker build -f backend/Dockerfile -t jim19770812/mini-coze-studio-server:latest
 **方式一：纯 Docker 构建（无需本地安装 Node.js）**
 
 ```bash
-docker build -f frontend/Dockerfile -t jim19770812/mini-coze-studio-web:latest .
+VERSION=$(tr -d '[:space:]' < .version)
+docker build --build-arg VERSION=${VERSION} -f frontend/Dockerfile -t jim19770812/mini-coze-studio-web:${VERSION} .
 ```
 
 **方式二：本地 Rush 增量构建 + 打包 Nginx 镜像（推荐，日常迭代更快）**
 
 ```bash
+VERSION=$(tr -d '[:space:]' < .version)
+
 # 首次构建前安装依赖（后续只需执行 build）
 node common/scripts/install-run-rush.js update
 
@@ -164,8 +168,13 @@ node common/scripts/install-run-rush.js update
 node common/scripts/install-run-rush.js build -t @coze-studio/app
 
 # 将静态产物打包为 Nginx 镜像
-docker build -t jim19770812/mini-coze-studio-web:latest -f - frontend/apps/coze-studio/dist <<'EOF'
+docker build --build-arg VERSION=${VERSION} -t jim19770812/mini-coze-studio-web:${VERSION} -f - frontend/apps/coze-studio/dist <<'EOF'
 FROM nginx:1.25-alpine
+ARG VERSION=1.0
+LABEL org.opencontainers.image.title="mini-coze-studio-web" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.vendor="jim19770812" \
+      org.opencontainers.image.source="https://github.com/jim19770812/mini-coze-studio"
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories && \
     apk add --no-cache bash
 COPY . /usr/share/nginx/html
@@ -176,11 +185,11 @@ EOF
 
 ### 4. 启动与验证
 
-使用 Docker Compose 启动全部服务：
+使用 Docker Compose 加载 `.version` 中的版本号启动全部服务：
 
 ```bash
-docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
-# 或者直接使用 Makefile 快捷命令：
+IMAGE_TAG=$(tr -d '[:space:]' < .version) docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+# 或者直接使用 Makefile 快捷命令（自动读取 .version）：
 # make web
 ```
 
@@ -202,8 +211,8 @@ docker logs -f mini-coze-server
 
 ```bash
 # 重新打包对应镜像后，仅重建变更的服务
-docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-server
-docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-web
+IMAGE_TAG=$(tr -d '[:space:]' < .version) docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-server
+IMAGE_TAG=$(tr -d '[:space:]' < .version) docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-web
 ```
 
 **停止服务：**
@@ -216,15 +225,17 @@ docker compose -f docker/docker-compose.yml --env-file docker/.env down
 
 ```bash
 # 在构建机导出镜像
-docker save -o mini-coze-images.tar \
-  jim19770812/mini-coze-studio-server:latest \
-  jim19770812/mini-coze-studio-web:latest \
+VERSION=$(tr -d '[:space:]' < .version)
+docker save -o mini-coze-images-${VERSION}.tar \
+  jim19770812/mini-coze-studio-server:${VERSION} \
+  jim19770812/mini-coze-studio-web:${VERSION} \
   mysql:8.4.5 \
   redis:8.0.0-alpine
 
 # 在目标服务器导入镜像并启动
-docker load -i mini-coze-images.tar
-docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+VERSION=$(tr -d '[:space:]' < .version)
+docker load -i mini-coze-images-${VERSION}.tar
+IMAGE_TAG=${VERSION} docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
 ```
 
 **持久化数据目录说明（升级或备份时请保留）：**

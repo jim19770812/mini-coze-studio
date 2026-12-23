@@ -38,7 +38,9 @@ RUN BUILD_BRANCH=opencoze-local rush build --to @coze-studio/app
 # Production image stage
 FROM nginx:1.25-alpine
 
+ARG VERSION=1.0
 LABEL org.opencontainers.image.title="mini-coze-studio-web" \
+      org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.vendor="jim19770812" \
       org.opencontainers.image.source="https://github.com/jim19770812/mini-coze-studio"
 

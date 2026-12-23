@@ -74,7 +74,7 @@ services:
     # build:
     #   context: ../
     #   dockerfile: backend/Dockerfile
-    image: jim19770812/mini-coze-studio-server:latest
+    image: jim19770812/mini-coze-studio-server:${IMAGE_TAG:-1.0}
     restart: always
     container_name: mini-coze-server
     env_file: *env_file
@@ -101,7 +101,7 @@ services:
     # build:
     #   context: ..
     #   dockerfile: frontend/Dockerfile
-    image: jim19770812/mini-coze-studio-web:latest
+    image: jim19770812/mini-coze-studio-web:${IMAGE_TAG:-1.0}
     container_name: mini-coze-web
     restart: always
     ports:

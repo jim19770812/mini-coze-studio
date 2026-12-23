@@ -69,7 +69,7 @@ web_env:
 
 web: web_env
 	@echo "Start web server in docker"
-	@docker compose -f docker/docker-compose.yml --env-file $(WEB_ENV_FILE) up -d
+	@IMAGE_TAG=$$(tr -d '[:space:]' < .version) docker compose -f docker/docker-compose.yml --env-file $(WEB_ENV_FILE) up -d
 
 down_web:
 	@echo "Stop web server in docker"
