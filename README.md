@@ -15,6 +15,7 @@
 - [版本历史](#版本历史)
 - [为什么砍掉了大模型、知识库、数据库组件？](#为什么砍掉了大模型知识库数据库组件)
 - [最佳实践](#最佳实践)
+- [打包与部署](#打包与部署)
 
 ## 设计思想
 
@@ -100,3 +101,135 @@
 1. 自己开发一个 mini-coze-studio 专属的 HTTP 服务，实现大模型、llm-wiki 等功能，并作为插件注册到 mini-coze-studio。
 2. mini-coze-studio 的流程保持轻量，只负责大模型流程编排。类似知识库、数据库读写、配置文件加载等能力要在你的应用程序里实现，不要用 mini-coze-studio 来做。注意：mini-coze-studio 并非一个低代码工具。
 3. 如果你要写 skills，可以在自己写的 skills 里通过 HTTP 调用 mini-coze-studio 服务，而不是反过来由 mini-coze-studio 调用 skills。
+
+## 打包与部署
+
+### 1. 环境要求
+
+- **基础运行环境**：Docker >= 20.10、Docker Compose v2（推荐至少 2 核 4GB 内存）。
+- **本地增量构建前端（可选）**：Node.js >= 22。
+
+部署完成后仅运行 4 个轻量容器，首次启动后端时会由 GORM 自动建表与初始化数据，无需手工执行 SQL 脚本：
+
+| 容器名 | 镜像 | 说明 |
+| --- | --- | --- |
+| `mini-coze-mysql` | `mysql:8.4.5` | 业务数据持久化（可通过 `DB_TYPE` 切换 PostgreSQL / SQLite） |
+| `mini-coze-redis` | `redis:8.0.0-alpine` | 缓存与多人协作流程锁 |
+| `mini-coze-server` | `jim19770812/mini-coze-studio-server:latest` | Go 后端服务及代码组件沙箱（Deno / Python） |
+| `mini-coze-web` | `jim19770812/mini-coze-studio-web:latest` | Nginx 前端静态资源与 API 反向代理 |
+
+### 2. 准备环境变量
+
+在项目根目录复制环境变量模板：
+
+```bash
+cp docker/.env.example docker/.env
+```
+
+按需修改 `docker/.env` 中的关键配置：
+
+- `WEB_LISTEN_ADDR`：Web 访问监听地址，默认 `127.0.0.1:8888`；如需服务器远程/局域网访问，改为 `0.0.0.0:8888`（若同一宿主机同时部署原版 Coze-Studio，可将宿主机端口改为其他端口如 `0.0.0.0:8890`，避免端口冲突）。
+- `DB_TYPE` / `DB_DSN` / `MYSQL_*`：数据库配置，默认使用 `docker-compose.yml` 内置 MySQL（`DB_TYPE="mysql"`）；如需对接外部 MySQL、PostgreSQL 或 SQLite，可修改 `DB_TYPE` 与 `DB_DSN`。
+- `REDIS_ADDR` / `REDIS_PASSWORD`：Redis 连接地址与密码，默认连接内置 `redis:6379`。
+- `PLUGIN_AES_AUTH_SECRET` / `PLUGIN_AES_STATE_SECRET` / `PLUGIN_AES_OAUTH_TOKEN_SECRET`：插件加密密钥（必须为 16、24 或 32 字节），生产环境建议替换为自定义随机值。
+- `DISABLE_USER_REGISTRATION` / `ALLOW_REGISTRATION_EMAIL`：按需限制用户注册。
+
+### 3. 构建 Docker 镜像
+
+在项目根目录分别构建后端和前端镜像。
+
+#### 3.1 构建后端镜像
+
+```bash
+docker build -f backend/Dockerfile -t jim19770812/mini-coze-studio-server:latest .
+```
+
+> 说明：`backend/Dockerfile` 默认使用阿里云镜像源（Alpine APK 与 `GOPROXY`），内含 Go 服务二进制文件以及代码组件所需的 Deno Pyodide 沙箱与 Python 虚拟环境。
+
+#### 3.2 构建前端镜像
+
+**方式一：纯 Docker 构建（无需本地安装 Node.js）**
+
+```bash
+docker build -f frontend/Dockerfile -t jim19770812/mini-coze-studio-web:latest .
+```
+
+**方式二：本地 Rush 增量构建 + 打包 Nginx 镜像（推荐，日常迭代更快）**
+
+```bash
+# 首次构建前安装依赖（后续只需执行 build）
+node common/scripts/install-run-rush.js update
+
+# 构建前端产物（输出至 frontend/apps/coze-studio/dist）
+node common/scripts/install-run-rush.js build -t @coze-studio/app
+
+# 将静态产物打包为 Nginx 镜像
+docker build -t jim19770812/mini-coze-studio-web:latest -f - frontend/apps/coze-studio/dist <<'EOF'
+FROM nginx:1.25-alpine
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories && \
+    apk add --no-cache bash
+COPY . /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+EOF
+```
+
+### 4. 启动与验证
+
+使用 Docker Compose 启动全部服务：
+
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+# 或者直接使用 Makefile 快捷命令：
+# make web
+```
+
+检查容器运行状态与后端日志：
+
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env ps
+docker logs -f mini-coze-server
+```
+
+待 `mini-coze-mysql` 与 `mini-coze-redis` 状态变为 `healthy` 且 `mini-coze-server` 启动完成后，浏览器访问：
+
+- 本地访问：`http://localhost:8888`
+- 远程访问：`http://<服务器IP>:8888`（需确保 `docker/.env` 中 `WEB_LISTEN_ADDR="0.0.0.0:8888"`）
+
+### 5. 日常更新与离线迁移
+
+**仅更新后端或前端容器：**
+
+```bash
+# 重新打包对应镜像后，仅重建变更的服务
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-server
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate coze-web
+```
+
+**停止服务：**
+
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env down
+```
+
+**离线环境部署（导出 / 导入镜像）：**
+
+```bash
+# 在构建机导出镜像
+docker save -o mini-coze-images.tar \
+  jim19770812/mini-coze-studio-server:latest \
+  jim19770812/mini-coze-studio-web:latest \
+  mysql:8.4.5 \
+  redis:8.0.0-alpine
+
+# 在目标服务器导入镜像并启动
+docker load -i mini-coze-images.tar
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+```
+
+**持久化数据目录说明（升级或备份时请保留）：**
+
+- `docker/data/mysql`：MySQL 数据文件
+- `docker/data/bitnami/redis`：Redis 数据目录
+- `docker/volumes/storage`：本地上传文件与图标存储
+- `docker/.env`、`docker/nginx/`、`backend/conf/`：环境、Nginx 代理与服务端配置

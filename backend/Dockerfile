@@ -23,6 +23,10 @@ RUN CGO_ENABLED=1 CGO_CFLAGS="-D_LARGEFILE64_SOURCE" go build -ldflags="-s -w" -
 # Stage 2: Final image
 FROM alpine:3.22.0
 
+LABEL org.opencontainers.image.title="mini-coze-studio-server" \
+      org.opencontainers.image.vendor="jim19770812" \
+      org.opencontainers.image.source="https://github.com/jim19770812/mini-coze-studio"
+
 WORKDIR /app
 
 # Install runtime dependencies for Go app and base for Python

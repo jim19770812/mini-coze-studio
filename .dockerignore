@@ -9,6 +9,10 @@
 **/.rush/build-cache
 **/common/temp
 
+# Exclude runtime container data & local storage
+docker/data
+docker/volumes
+
 # Exclude development files
 **/.git
 **/.gitignore

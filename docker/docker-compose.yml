@@ -1,4 +1,4 @@
-name: coze-studio
+name: mini-coze-studio
 x-env-file: &env_file
   - .env
 
@@ -36,7 +36,7 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - coze-network
+      - mini-coze-network
 
   redis:
     #image: bitnamilegacy/redis:8.0
@@ -68,20 +68,20 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - coze-network
+      - mini-coze-network
 
   coze-server:
     # build:
     #   context: ../
     #   dockerfile: backend/Dockerfile
-    image: cozedev/coze-studio-server:latest
+    image: jim19770812/mini-coze-studio-server:latest
     restart: always
     container_name: mini-coze-server
     env_file: *env_file
     # environment:
     #   LISTEN_ADDR: 0.0.0.0:8888
     networks:
-      - coze-network
+      - mini-coze-network
     # ports:
     #   - '8888'
     #   - '8889'
@@ -101,7 +101,7 @@ services:
     # build:
     #   context: ..
     #   dockerfile: frontend/Dockerfile
-    image: cozedev/coze-studio-web:latest
+    image: jim19770812/mini-coze-studio-web:latest
     container_name: mini-coze-web
     restart: always
     ports:
@@ -114,8 +114,8 @@ services:
     depends_on:
       - coze-server
     networks:
-      - coze-network
+      - mini-coze-network
 
 networks:
-  coze-network:
+  mini-coze-network:
     driver: bridge
